@@ -1,0 +1,276 @@
+{% extends 'dashboard/base_system.html' %}
+
+{% load static %}
+
+{% block title %}Clientes{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="content-header">
+        <div class="d-flex flex-column justify-content-between align-items-center mb-3 border-bottom w-100">
+            <h1 class="text-center">
+                Clientes con Deudas
+                <span class="badge bg-success text-white mb-1 badge-nivel">
+                    {{ user.profile.nivel_usuario|capfirst }}
+                </span>
+            </h1>
+            <h5 class="text-muted text-center">
+                <span class="fas fa-user" aria-label="Usuario"></span>
+                Bienvenido, {{ user.first_name }}
+            </h5>
+        </div>
+        <p>Bienvenido a la sección de clientes. Aquí puedes ver un listado de todos los clientes registrados en el sistema así como su información y la cuenta que tengan pendiente por pagar.</p>
+    </div>
+
+    <div class="container-fluid p-4">
+        <form method="get" class="mb-4">
+            <div class="d-flex flex-row align-items-end justify-content-between gap-3 card shadow-sm p-3">
+                <div class="col-4">
+                    <label for="id_q" class="form-label">Buscar Cliente:</label>
+                    <input type="text" name="q" id="id_q" class="form-control" placeholder="Nombre, Cédula..." value="{{ q_query }}">
+                </div>
+                
+                <div class="col-4">
+                    <span class="badge bg-brown fs-5">
+                        Total Clientes con Deuda: {{ cuenta_total }} <br>
+                        Deuda Total Pendiente: {{ deuda_total|floatformat:2 }} COP
+                    </span>
+                </div>
+                
+                <div class="col-3">
+                    <button type="submit" class="btn btn-brown btn-success me-2">Buscar</button>
+                    <a href="{% url 'lista_clientes' %}" class="btn btn-outline-secondary" title="Limpiar Filtros">Limpiar</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="row">
+            {% for cliente in clientes %}
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm border-success cursor-pointer" 
+                    onclick="mostrarDetalleCliente({{ cliente.pk }})" 
+                    style="cursor: pointer;"
+                    data-bs-toggle="modal" 
+                    data-bs-target="#detalleClienteModal">
+                    <div class="card-body">
+                        <h5 class="card-title text-success"><i class="fa-solid fa-circle-user"></i>{{ cliente.nombres }} {{ cliente.apellidos }}</h5>
+                        <p class="card-text mb-1">Cédula: {{ cliente.cedula }}</p>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Saldo Total Pendiente:</span>
+                            <div class="d-flex flex-column text-center">
+                                <span class="fs-5 text-success">
+                                    {{ cliente.saldo_total_pendiente|floatformat:2 }} COP
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="alert alert-info">No hay clientes con saldo pendiente de ventas a crédito aprobadas.</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="detalleClienteModal" tabindex="-1" aria-labelledby="detalleClienteModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-brown text-white">
+                    <h5 class="modal-title" id="detalleClienteModalLabel">Detalle de Crédito</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="cliente-info">
+                        </div>
+                    <h6 class="mt-4">Ventas Pendientes (FIFO)</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Nro Venta</th>
+                                    <th>Fecha</th>
+                                    <th>Total Factura</th>
+                                    <th>Saldo Pendiente</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ventas-list">
+                                </tbody>
+                        </table>
+                    </div>
+                    <div class="text-end mt-3">
+                        <span class="fs-5">SALDO TOTAL: <strong class="text-danger" id="saldo-total"></strong></span>
+                    </div>
+                </div>
+                <div class="modal-footer d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    {% if user.profile.nivel_usuario == 'admin' %}
+                    <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#abonoModal" id="btn-abono-modal" style="display:none;">
+                        <i class="fa-solid fa-money-check-dollar me-2"></i>Registrar Abono
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="abonoModal" tabindex="-1" aria-labelledby="abonoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-brown text-white">
+                    <h5 class="modal-title" id="abonoModalLabel">Registrar Abono</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Cliente: <strong id="abono-cliente-nombre"></strong></p>
+                    <p>Saldo: <strong id="abono-saldo-pendiente" class="text-danger"></strong></p>
+                    
+                    <div class="mb-3">
+                        <label for="moneda-abono" class="form-label">Moneda</label>
+                        <select name="moneda-abono" id="moneda-abono" class="form-select">
+                            <option value="COP">COP</option>
+                            <option value="USD">USD</option>
+                            <option value="BS">BS</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="monto-abono" class="form-label">Monto a Abonar</label>
+                        <input type="number" step="0.01" min="0.01" class="form-control" id="monto-abono">
+                        <input type="hidden" id="abono-cliente-pk">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-brown btn-success" onclick="procesarAbono()">Confirmar Abono</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentClientePk = null;
+    let currentMoneda = 'COP'; // Default
+    
+    // Función para formatear dinero (igual que en lista_ventas.html)
+    function formatNumberEs(number) {
+        return new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(number);
+    }
+    
+    function mostrarDetalleCliente(clientePk) {
+        currentClientePk = clientePk;
+        const url = `{% url 'detalle_cliente_modal_api' 0 %}`.replace('0', clientePk);
+        const modalBody = document.getElementById('cliente-info');
+        const ventasList = document.getElementById('ventas-list');
+        const saldoTotalSpan = document.getElementById('saldo-total');
+        
+        modalBody.innerHTML = '<div class="text-center"><div class="spinner-border"></div> Cargando...</div>';
+        ventasList.innerHTML = '';
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                currentMoneda = 'COP'; // Actualizar moneda
+                
+                // 1. Llenar información del cliente
+                modalBody.innerHTML = `
+                    <p><strong>Cédula:</strong> ${data.cliente.cedula}</p>
+                    <p><strong>Teléfono:</strong> ${data.cliente.telefono}</p>
+                `;
+                document.getElementById('detalleClienteModalLabel').textContent = `Detalle de Crédito para: ${data.cliente.nombres} ${data.cliente.apellidos}`;
+                
+                // 2. Llenar tabla de ventas
+                if (data.ventas.length > 0) {
+                    data.ventas.forEach(v => {
+                        const row = `
+                            <tr>
+                                <td>VEN-${v.pk}</td>
+                                <td>${v.fecha}</td>
+                                <td>${formatNumberEs(v.total_factura)} ${v.moneda}</td>
+                                <td class="text-danger">${formatNumberEs(v.saldo)} ${v.moneda}</td>
+                            </tr>
+                        `;
+                        ventasList.insertAdjacentHTML('beforeend', row);
+                    });
+                } else {
+                    ventasList.innerHTML = '<tr><td colspan="4" class="text-center">No hay ventas a crédito pendientes.</td></tr>';
+                }
+                
+                // 3. Llenar saldos y habilitar botón
+                saldoTotalSpan.textContent = `${formatNumberEs(data.saldo_total_pendiente)} ${currentMoneda}`;
+                
+                if (document.getElementById('btn-abono-modal')) {
+                    if (data.saldo_total_pendiente > 0) {
+                        document.getElementById('btn-abono-modal').style.display = 'inline-block';
+                        
+                        // Preparar la segunda modal para el abono
+                        document.getElementById('abono-cliente-pk').value = clientePk;
+                        document.getElementById('abono-cliente-nombre').textContent = `${data.cliente.nombres} ${data.cliente.apellidos}`;
+                        document.getElementById('abono-saldo-pendiente').textContent = `${formatNumberEs(data.saldo_total_pendiente)} ${currentMoneda}`;
+                    } else {
+                        document.getElementById('btn-abono-modal').style.display = 'none';
+                    }
+                }
+
+            })
+            .catch(error => {
+                modalBody.innerHTML = '<div class="alert alert-danger">Error al cargar el detalle.</div>';
+                console.error('Error:', error);
+            });
+    }
+
+    function procesarAbono() {
+        const montoInput = document.getElementById('monto-abono');
+        const montoAbono = montoInput.value;
+        const clientePk = document.getElementById('abono-cliente-pk').value;
+        
+        if (!montoAbono || parseFloat(montoAbono) <= 0) {
+            alert("Por favor, ingrese un monto válido para el abono.");
+            return;
+        }
+
+        if (!confirm(`¿Confirma el abono de ${document.getElementById('moneda-abono').value} ${formatNumberEs(parseFloat(montoAbono))}?`)) {
+            return;
+        }
+
+        const url = `{% url 'procesar_abono_api' %}`;
+        
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                cliente_pk: clientePk,
+                monto_abono: montoAbono,
+                moneda_abono: document.getElementById('moneda-abono').value
+            })
+        })
+        .then(response => response.json().then(data => ({ status: response.status, body: data })))
+        .then(result => {
+            alert(result.body.message || result.body.error);
+            if (result.status === 200) {
+                // Cerrar ambas modales y recargar la página
+                const abonoModal = bootstrap.Modal.getInstance(document.getElementById('abonoModal'));
+                const detalleModal = bootstrap.Modal.getInstance(document.getElementById('detalleClienteModal'));
+                abonoModal.hide();
+                detalleModal.hide();
+                window.location.reload(); 
+            }
+        })
+        .catch(error => {
+            console.error('Error al procesar el abono:', error);
+            alert("Ocurrió un error en el servidor al procesar el abono.");
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Factura - VENTA {{ venta.pk }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 10pt; }
+        .header { margin-bottom: 20px; border-bottom: 2px solid #ccc; padding-bottom: 10px; }
+        .header img { max-width: 150px; height: auto; float: left; margin-right: 20px; }
+        .header h1 { margin: 0; padding-top: 20px; color: #28a745; }
+        .header p { margin: 0; font-size: 12pt; }
+        .details table, .totals table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .details th, .details td, .totals th, .totals td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .totals th, .totals td { font-size: 11pt; }
+        .total-row { background-color: #f2f2f2; font-weight: bold; }
+        .info-box { width: 48%; float: left; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img src="{% static 'img/favicon_transparente.png' %}" alt="Logo de la Empresa">
+        <h1>AGROPECUARIA GUARDIA RAMÍREZ</h1>
+        <p>RIF: 11496566-5</p>
+        <p>Factura de Venta N°: 0-00{{ venta.pk }}</p>
+        <div style="clear: both;"></div>
+    </div>
+
+    <div class="info-box">
+        <h4>Datos del Cliente</h4>
+        <p><strong>Cliente:</strong> {{ cliente.get_full_name|default:"Público General" }}</p>
+        <p><strong>Cédula/R.I.F.:</strong> {{ cliente.cedula|default:"N/A" }}</p>
+    </div>
+
+    <div class="info-box" style="float: right;">
+        <h4>Datos de la Transacción</h4>
+        <p><strong>Fecha:</strong> {{ venta.fecha_venta|date:"d/m/Y H:i" }}</p>
+        <p><strong>Vendedor:</strong> {{ venta.vendedor.user.first_name }} {{ venta.vendedor.user.last_name }}</p>
+        <!-- <p><strong>Tipo:</strong> {{ venta.get_tipo_venta_display }} | <strong>Estado:</strong> {{ venta.estado }}</p> -->
+    </div>
+    <div style="clear: both;"></div>
+
+    <div class="details">
+        <h4>Detalle de Productos Vendidos</h4>
+        <table>
+            <thead>
+                <tr>
+                    <th width="50%">Producto</th>
+                    <th width="10%">Cant.</th>
+                    <th width="15%">P. Unit (COP)</th>
+                    <th width="10%">IVA (%)</th>
+                    <th width="15%">Subtotal (COP)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for detalle in detalles %}
+                <tr>
+                    <td>{{ detalle.producto.nombre }}</td>
+                    <td>
+                        {{ detalle.cantidad }}
+                        {% if detalle.producto.codigoProducto|slice:"-2:" == "-U" %}
+                            {{ detalle.producto.unidad_medida.abreviatura }}
+                        {% else %}
+                            Ud
+                        {% endif %}
+                    </td>
+                    <td>{{ detalle.precio_base_pesos|floatformat:2 }} COP</td>
+                    <td>{{ detalle.tasa_iva_aplicada|floatformat:2 }}%</td>
+                    <td>{{ detalle.subtotal_linea_pesos|floatformat:2 }} COP</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="totals" style="width: 60%; float: right; margin-top: 20px;">
+        <table>
+            <tr>
+                <th>Subtotal Neto ({{venta.moneda_transaccion}})</th>
+                <td>{{ subtotal_final|floatformat:2 }} {{ venta.moneda_transaccion }}</td>
+            </tr>
+            <tr>
+                <th>IVA Total ({{venta.moneda_transaccion}})</th>
+                <td>{{ iva_final|floatformat:2 }} {{ venta.moneda_transaccion }}</td>
+            </tr>
+            <tr class="total-row">
+                <th>Total FACTURA (COP)</th>
+                <td>{{ venta.total_factura_moneda|floatformat:2 }} COP</td>
+            </tr>
+            {% if venta.moneda_transaccion != "COP" %}
+            <tr class="total-row">
+                <th>TOTAL FACTURA</th>
+                <td>{{ total_final|floatformat:2 }} {{ venta.moneda_transaccion }}</td>
+            </tr>
+            {% endif %}
+            <tr>
+                <td colspan="2" style="font-size: 8pt; text-align: center;">
+                    Tasa de cambio COP/{{ venta.moneda_transaccion }}: {{ tasa_aplicada|floatformat:2 }}
+                </td>
+            </tr>
+        </table>
+    </div>
+
+</body>
+</html>

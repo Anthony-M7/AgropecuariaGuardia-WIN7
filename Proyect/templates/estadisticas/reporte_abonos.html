@@ -1,0 +1,167 @@
+{% load math_filters %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reporte de Abonos</title>
+    <style>
+        body { 
+            font-family: 'Arial', sans-serif; 
+            font-size: 9pt; 
+            color: #333; /* Texto principal */
+        }
+        /* --- CABECERA --- */
+        .header { 
+            margin-bottom: 20px; 
+            border-bottom: 3px solid #28a745; /* Línea verde */
+            padding-bottom: 8px; 
+        }
+        .header h1 { 
+            color: #28a745; /* Verde de tu paleta */
+            font-size: 16pt; 
+            margin: 0; 
+            text-align: center; 
+        }
+        .header p { 
+            margin: 0; 
+            font-size: 10pt; 
+            text-align: center;
+            color: #666;
+        }
+        
+        /* --- TABLA DE DETALLES --- */
+        .details {
+            margin-top: 15px;
+        }
+        .details table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            /* Se añade un pequeño borde gris exterior */
+            border: 1px solid #ddd;
+        }
+        .details th, .details td { 
+            padding: 8px; 
+            text-align: left; 
+            border: 1px solid #eee; /* Bordes internos más suaves */
+        }
+        .details th { 
+            background-color: #f0f0f0; /* Fondo gris claro */
+            font-size: 9pt;
+            text-align: center;
+            color: #333;
+            text-transform: uppercase;
+        }
+        
+        /* Alineación y énfasis en datos numéricos */
+        .details td:nth-child(1), .details td:nth-child(2) {
+            text-align: center;
+        }
+        .details td:nth-child(4), .details td:nth-child(5) {
+             text-align: right;
+        }
+        
+        /* Estilo para filas vacías */
+        .empty-row td {
+            text-align: center;
+            font-style: italic;
+            color: #999;
+        }
+
+        /* --- PIE DE REPORTE (TOTAL) --- */
+        .total-summary {
+            margin-top: 25px;
+            padding-top: 10px;
+            border-top: 3px double #28a745; /* Doble línea de separación */
+            text-align: right;
+            font-size: 11pt;
+        }
+        .total-value {
+            color: #007bff; /* Azul para el monto total */
+            font-size: 15pt;
+            font-weight: bold;
+            display: block;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>REGISTRO DETALLADO DE ABONOS RECIBIDOS</h1>
+        <p>Reporte Generado el: {{ fecha_generacion|date:"d/m/Y H:i:s" }}</p>
+        <p>Periodo Analizado: {{ start_date }} a {{ end_date }}</p>
+    </div>
+    
+    <div class="details">
+        <table>
+            <thead>
+                <tr>
+                    {# Ajustado: 15% para Fecha #}
+                    <th style="width: 15%;">Fecha Abono</th>
+                    
+                    {# Ajustado: 10% para Venta N° #}
+                    <th style="width: 10%;">Venta N°</th>
+                    
+                    {# Ajustado: 35% para Cliente #}
+                    <th style="width: 35%; text-align: left;">Cliente (Cédula)</th>
+                    
+                    {# Ajustado: 13% para Deuda Anterior #}
+                    <th style="width: 17%; text-align: right;">Deuda Anterior</th>
+                    
+                    {# Ajustado: 13% para Monto Abonado #}
+                    <th style="width: 17%; text-align: right;">Monto Abonado</th>
+                    
+                    {# Ajustado: 14% para Saldo Restante #}
+                    <th style="width: 17%; text-align: right;">Saldo Restante</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for abono in reporte.abonos %}
+                    {# Saldo pendiente de la factura DESPUÉS del abono #}
+                    {% with saldo_final_factura=abono.saldo_restante_factura %}
+                    
+                        {# Deuda ANTES del Abono (Falla lógica: Asumimos que esta es la deuda de la factura, no del cliente) #}
+                        {# La Deuda Anterior debe ser (Saldo Final + Monto Abonado) #}
+                        {% with deuda_anterior=saldo_final_factura|add:abono.monto_abonado %} 
+                        
+                            <tr>
+                                <td>{{ abono.fecha_abono|date:"d/m/Y H:i" }}</td>
+                                <td>VEN-{{ abono.venta.pk }}</td>
+                                <td style="font-weight: bold;">
+                                    {{ abono.cliente.get_full_name }} <span style="font-weight: normal; color: #666;">({{ abono.cliente.cedula }})</span>
+                                </td>
+                                
+                                <td style="text-align: right; color: #dc3545;">
+                                    {{ deuda_anterior|floatformat:2 }} COP
+                                </td>
+
+                                <td style="text-align: right;">
+                                    <strong style="color: #28a745;">+{{ abono.monto_abonado|floatformat:2 }} COP</strong>
+                                </td>
+
+                                <td style="text-align: right;">
+                                    {% if saldo_final_factura > 0 %}
+                                        <span style="font-weight: bold;">{{ saldo_final_factura|floatformat:2 }} COP</span>
+                                    {% else %}
+                                        <span style="font-weight: bold; color: #1e7e34;">0.00 (Liquidado)</span>
+                                    {% endif %}
+                                </td>
+
+                            </tr>
+                            
+                            {% endwith %}
+                        {% endwith %}
+                    {% empty %}
+                    <tr class="empty-row"><td colspan="6">No se registraron abonos en este periodo.</td></tr>
+                    {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="total-summary">
+        Total Abonos Recibidos en la Moneda Contable:
+        <span class="total-value">
+            {{ reporte.total_abonos_recibidos|floatformat:2 }} {{ reporte.moneda_contable }}
+        </span>
+    </div>
+</body>
+</html>

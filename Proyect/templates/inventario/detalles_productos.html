@@ -1,0 +1,460 @@
+{% extends 'dashboard/base_system.html' %}
+{% load static %}
+{% load humanize %} 
+
+{% block title %}Producto: {{ producto.nombre }}{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+    <!-- Puedes añadir estilos específicos si los necesitas -->
+    <style>
+        /* Estilos específicos para la tarjeta de precio */
+        .price-card {
+            background-color: #e6f7e9; /* Fondo verde claro */
+            border: 2px solid #28a745; /* Borde verde */
+            border-left: 5px solid #28a745; 
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.1);
+            transition: transform 0.2s;
+        }
+        .price-card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="content-header">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 border-bottom pb-3">
+            <h1 class="text-center text-md-start mb-2 mb-md-0">
+                Detalle del Producto: <strong class="text-brown">{{ producto.nombre }}</strong>
+            </h1>
+            <a href="{% url 'productos' %}" class="btn btn-outline-success btn-outline-brown shadow-sm rounded-pill">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-left me-2" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+                </svg>
+                Volver a Productos
+            </a>
+        </div>
+        <p class="lead text-muted" style="text-align: justify;">Información detallada, inventario total y lotes asociados para el producto <strong>{{ producto.nombre }}</strong> del área de <strong>{{ producto.area.nombre }}</strong>.</p>
+    </div>
+
+    <!-- SECCIÓN PRINCIPAL DE DETALLES -->
+    <section class="section-content card shadow-lg p-4 mb-5">
+        <h2 class="section-title border-bottom pb-2 mb-4">Información General</h2>
+        
+        <div class="row g-4">
+            
+            <!-- Columna de Identificación y Área -->
+            <div class="col-md-6 col-lg-3">
+                <div class="detail-card card p-3 h-100 bg-light">
+                    <p class="detail-label mb-1">Código Único</p>
+                    <h5 class="fw-bold">{{ producto.area.prefijo_codigo }}-{{ producto.codigoProducto }}</h5>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="detail-card card p-3 h-100 bg-light">
+                    <p class="detail-label mb-1">Código de Barras</p>
+                    <h5 class="fw-bold">{{ producto.codigoBarras|default:"N/A" }}</h5>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3">
+                <div class="detail-card card p-3 h-100 bg-light">
+                    <p class="detail-label mb-1">Área / Almacén</p>
+                    <h5 class="fw-bold text-success text-brown">{{ producto.area.nombre|capfirst }}</h5>
+                </div>
+            </div>
+            
+            <!-- Cantidad Total (Inventario) - Reposicionamos esto aquí o lo dejamos en la tarjeta superior si quieres mantenerlo -->
+            <div class="col-md-6 col-lg-3">
+                <div class="detail-card card p-3 h-100 bg-light">
+                    <p class="detail-label mb-1">Inventario Total</p>
+                    <!-- Usamos el campo anotado 'cantidad_total_inventario' -->
+                    <h2 class="text-danger fw-bold">{{ producto.cantidad_total_inventario|default:0 }} 
+                        {% if producto.codigoProducto|slice:"-2:" != "-U" %}
+                            Unidades
+                        {% else %}
+                            {{producto.unidad_medida}}
+                        {% endif %}
+                    </h2>
+                </div>
+            </div>
+
+            <!-- 💡 TARJETA DE PRECIO MEJORADA (Ahora en col-lg-3) -->
+            <div class="col-md-6">
+                <div class="price-card card p-3 d-flex flex-column justify-content-center h-100">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="detail-label mb-1 text-success">PRECIO DE VENTA</p>
+                            <h2 class="fw-bolder text-success mb-0">
+                                <span class="fs-4 me-1">{{ moneda }}</span>
+                                <span id="precio_venta_actual" data-precio-usd="{{ producto.precio_venta_usd }}" data-costo-lote="{{ costo_ultimo_lote|default:0 }}">
+                                    {{ producto.precio_display_formatted }}
+                                </span> 
+                            </h2>
+                        </div>
+                        {% if user.profile.nivel_usuario == 'admin' %}
+                        <button type="button" class="btn btn-outline-success btn-sm rounded-circle shadow-sm"
+                            data-bs-toggle="modal" data-bs-target="#editarPrecioModal" title="Editar Precio de Venta">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil" viewBox="0 0 16 16">
+                                <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.105l-4 1a.5.5 0 0 1-.65-.65l1-4a.5.5 0 0 1 .105-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4.5 9.207V10.5h1.293l6.094-6.094z"/>
+                            </svg>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <!-- Fin Tarjeta de Precio -->
+
+
+            <!-- Descripción Larga -->
+            <div class="col-md-6">
+                <div class="card p-3 h-100">
+                    <p class="detail-label mb-2">Descripción</p>
+                    <p class="text-secondary">{{ producto.descripcion|default:"Este producto no tiene una descripción detallada." }}</p>
+                </div>
+            </div>
+
+            <!-- Etiquetas / Tags -->
+            <div class="col-12">
+                <div class="card p-3">
+                    <p class="detail-label mb-2">Etiquetas / Keywords</p>
+                    <div>
+                        {% for tag in producto.etiquetas.all %}
+                            <span class="badge bg-secondary me-2">{{ tag.nombre }}</span>
+                        {% empty %}
+                            <span class="text-muted">Sin etiquetas asignadas.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="section-content card shadow-lg p-4 mb-5">
+        {% if producto.codigoProducto and producto.codigoProducto|slice:"-2:" != "-U" %}
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
+            <h2 class="section-title mb-0">Lotes en Stock</h2>
+            {% if user.profile.nivel_usuario == 'admin' %}
+                <button type="button" class="btn btn-success btn-brown rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#agregarLoteModal">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-plus-circle me-1" viewBox="0 0 16 16">
+                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                    </svg>
+                    Agregar Lote
+                </button>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if messages %}
+        <div id="alert-messages" class="mt-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    
+        {% if lotes_list %} 
+        <div class="overflow-x-auto">
+            <table class="table table-sm table-hover align-middle lote-table">
+                <thead class="lote-header text-center text-nowrap">
+                    <tr>
+                        <th scope="col"># Lote</th>
+                        <th scope="col">Stock Actual</th>
+                        <th scope="col">Stock Historico</th>
+                        <th scope="col">Costo Unitario ({{ moneda }})</th>
+                        <th scope="col">Ubicación</th>
+                        <th scope="col">Fecha Entrada</th>
+                        <th scope="col">Vencimiento</th>
+                        <th scope="col">Estado</th>
+                        {% if user.profile.nivel_usuario == 'admin' %}
+                            <th scope="col">Acciones</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody class="text-center text-nowrap">
+                    {% for lote in lotes_list %}
+                    <tr class="{% if lote.estado_lote == 'ACTIVO' %}lote-active-row{% endif %}">
+                        <td>
+                            <span class="fw-bold text-primary">{{ lote.numero_lote }}</span>
+                        </td>
+                        <td>
+                            <strong class="text-brown fs-6">{{ lote.cantidad_actual }}</strong>
+                        </td>
+                        <td>
+                            <strong class="text-brown fs-6">{{ lote.cantidad_historica }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge bg-success text-white">
+                                {% if moneda == 'USD' %}${% elif moneda == 'COP' %}COP{% elif moneda == 'BS' %}Bs{% else %}{{ moneda }}{% endif %}
+                                {{ lote.costo_display_formatted }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-info text-dark">{{ lote.ubicacion_almacen|default:"N/A" }}</span>
+                        </td>
+                        <td>{{ lote.fecha_entrada|date:"Y-m-d" }}</td>
+                        <td>
+                            {% if lote.fecha_vencimiento %}
+                                {% with today='now'|date:"Y-m-d" %}
+                                    <span class="fw-bold {% if lote.fecha_vencimiento <= today %}text-danger{% else %}text-success{% endif %}">
+                                        {{ lote.fecha_vencimiento|date:"Y-m-d" }}
+                                    </span>
+                                {% endwith %}
+                            {% else %}
+                                <span class="text-muted">Sin caducidad</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if lote.estado_lote == 'DISPONIBLE' %}
+                                <span class="badge bg-primary">Disponible (Venta)</span>
+                            {% elif lote.estado_lote == 'VENCIDO' %}
+                                <span class="badge bg-danger">VENCIDO</span>
+                            {% elif lote.estado_lote == 'BLOQUEADO' %} 
+                                <span class="badge bg-warning text-dark">BLOQUEADO</span>
+                            {% elif lote.estado_lote == 'INGRESADO' %}
+                                <span class="badge bg-info text-dark">INGRESADO (Pendiente)</span>
+                            {% elif lote.cantidad_actual <= 0 or lote.estado_lote == 'AGOTADO' %}
+                                <span class="badge bg-secondary">AGOTADO</span>
+                            {% else %}
+                                <span class="badge bg-secondary text-dark">{{ lote.estado_lote }}</span>
+                            {% endif %}
+                        </td>
+                        {% if user.profile.nivel_usuario == 'admin' %}
+                        <td>
+                            {% if lote.estado_lote == 'DISPONIBLE' %}
+                                <form method="POST" action="{% url 'cambiar_estado_lote' pk=lote.pk nuevo_estado='BLOQUEADO' %}" style="display: inline;" class="close-lote-form">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark" 
+                                        title="Mover a bloqueado (No vendible) para revisión o retiro.">
+                                        Bloquear
+                                    </button>
+                                </form>
+                            
+                            {% elif lote.estado_lote == 'VENCIDO' or lote.cantidad_actual <= 0 or lote.estado_lote == 'AGOTADO' %}
+                                <span class="text-muted small">No Disponible</span>
+
+                            {% else %}
+                                <form method="POST" action="{% url 'cambiar_estado_lote' pk=lote.pk nuevo_estado='DISPONIBLE' %}" style="display: inline;" class="activate-lote-form">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" 
+                                        title="Activar este lote para que el sistema lo use primero en las ventas.">
+                                        Activar
+                                    </button>
+                                </form>
+                            {% endif %}
+
+                            {% if lote.estado_lote != 'VENCIDO' and lote.estado_lote != 'AGOTADO' %}
+                                <form method="POST" action="{% url 'cambiar_estado_lote' pk=lote.pk nuevo_estado='VENCIDO' %}" style="display: inline;" class="expire-lote-form ms-1">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                        title="Marcar manualmente como vencido." onclick="return confirm('¿Está seguro de marcar este lote como VENCIDO? Esta acción no se puede deshacer fácilmente.');">
+                                        Vencer
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center">
+            <p class="mb-0">Este producto no tiene lotes registrados en el inventario.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- MODAL PARA AGREGAR NUEVO LOTE -->
+    <div class="modal fade" id="agregarLoteModal" tabindex="-1" aria-labelledby="agregarLoteModalLabel" aria-hidden="true" style="z-index: 99999999;">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-success bg-brown text-white">
+                    <h5 class="modal-title" id="agregarLoteModalLabel">Ingresar Nuevo Lote para {{ producto.nombre }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="formAgregarLote" method="post" action="{% url 'agregar_lote' producto.pk %}">
+                    {% csrf_token %}
+                    <div class="modal-body">
+
+                        <input type="hidden" name="producto_id" value="{{ producto.pk }}">
+                        <div class="row g-3">
+                            
+                            <!-- Número de Lote -->
+                            <div class="col-md-6">
+                                <label for="numero_lote" class="form-label">Número de Lote *</label>
+                                <input type="text" class="form-control" id="numero_lote" name="numero_lote" required>
+                                <div class="form-text">Número único de lote (fabricante o interno).</div>
+                            </div>
+                            
+                            <!-- Cantidad Actual -->
+                            <div class="col-md-6">
+                                <label for="cantidad_actual" class="form-label">Cantidad a Ingresar *</label>
+                                <input type="number" class="form-control" id="cantidad_actual" name="cantidad_actual" min="1" required>
+                                <div class="form-text">Stock del nuevo lote.</div>
+                            </div>
+
+                            <!-- Costo Unitario Lote -->
+                            <div class="col-md-6">
+                                <label for="costo_unitario_lote" class="form-label">Costo Unitario (COP) *</label>
+                                <input type="number" class="form-control" id="costo_unitario_lote" name="costo_unitario_lote" step="0.0001" required>
+                                <div class="form-text">Costo real de la unidad en este lote.</div>
+                            </div>
+
+                            <!-- Ubicación Almacén -->
+                            <div class="col-md-6">
+                                <label for="ubicacion_almacen" class="form-label">Ubicación en Almacén</label>
+                                <input type="text" class="form-control" id="ubicacion_almacen" name="ubicacion_almacen">
+                                <div class="form-text">Ej: Pasillo A-Estante 3.</div>
+                            </div>
+
+                            <!-- Fecha de Vencimiento -->
+                            <div class="col-md-6">
+                                <label for="fecha_vencimiento" class="form-label">Fecha de Vencimiento</label>
+                                <input type="date" class="form-control" id="fecha_vencimiento" name="fecha_vencimiento">
+                                <div class="form-text">Dejar vacío si no aplica.</div>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success btn-brown">Guardar Lote</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar precios -->
+    <div class="modal fade" id="editarPrecioModal" tabindex="-1" aria-labelledby="editarPrecioModalLabel" aria-hidden="true" style="z-index: 99999999;">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-success bg-brown text-white">
+                    <h5 class="modal-title" id="editarPrecioModalLabel">Editar Precio de Venta: {{ producto.nombre }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div> 
+                <form id="formEditarPrecio" method="post" action="{% url 'editar_precio' producto.pk %}">
+                    {% csrf_token %}
+                    <div class="modal-body">    
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Precio de Venta Actual (COP)</label>
+                            <h4 class="fw-bold text-success" id="precio_actual_display">COP {{ producto.precio_venta }}</h4>
+                            <input type="hidden" id="precio_actual_hidden" value="{{ producto.precio_venta }}">
+                            <input type="hidden" id="costo_lote_hidden" value="{{ costo_ultimo_lote|default:0 }}">
+                        </div>
+                        <div class="mb-4">
+                            <label for="nuevo_precio_usd" class="form-label h6">Nuevo Precio de Venta (COP) *</label>
+                            <input type="number" class="form-control form-control-lg" id="nuevo_precio_usd" 
+                                name="nuevo_precio" step="0.01" min="0.01" required 
+                                value="{{ producto.precio_venta }}">
+                            <div class="form-text">Ingrese el nuevo precio base en Dólares Americanos.</div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <p class="mb-1 text-muted small">Margen de Aumento (vs. Actual)</p>
+                                <h5 class="fw-bold" id="margen_aumento_display">0.00%</h5>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1 text-muted small">Margen de Ganancia (vs. Último Costo COP)</p>
+                                <h5 class="fw-bold text-primary" id="margen_ganancia_display">0.00%</h5>
+                                <p class="small text-danger" id="aviso_costo"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-center">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success btn-brown">Guardar Precio</button>
+                    </div>
+                </form>
+            </div>  
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputNuevoPrecio = document.getElementById('nuevo_precio_usd');
+            const precioActual = parseFloat(document.getElementById('precio_actual_hidden').value || 0);
+            const costoLote = parseFloat(document.getElementById('costo_lote_hidden').value || 0);
+            
+            const margenAumentoDisplay = document.getElementById('margen_aumento_display');
+            const margenGananciaDisplay = document.getElementById('margen_ganancia_display');
+            const avisoCosto = document.getElementById('aviso_costo');
+
+            if (costoLote === 0) {
+                avisoCosto.textContent = "Advertencia: Costo del último lote no disponible (Margen de Ganancia NO calculado).";
+            }
+
+            function formatCurrency(value) {
+                return parseFloat(value).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function calculateMargins() {
+                const nuevoPrecio = parseFloat(inputNuevoPrecio.value);
+
+                if (isNaN(nuevoPrecio) || nuevoPrecio <= 0) {
+                    margenAumentoDisplay.textContent = '0.00%';
+                    margenGananciaDisplay.textContent = '0.00%';
+                    return;
+                }
+
+                // 1. Cálculo del Margen de Aumento (vs Precio Actual)
+                let aumento = 0;
+                if (precioActual > 0) {
+                    aumento = ((nuevoPrecio - precioActual) / precioActual) * 100;
+                }
+                
+                // Aplicar color para aumento/reducción
+                margenAumentoDisplay.textContent = `${aumento.toFixed(2)}%`;
+                margenAumentoDisplay.classList.remove('text-success', 'text-danger');
+                if (aumento > 0) {
+                    margenAumentoDisplay.classList.add('text-success');
+                } else if (aumento < 0) {
+                    margenAumentoDisplay.classList.add('text-danger');
+                }
+                
+                // 2. Cálculo del Margen de Ganancia (vs Costo de Lote)
+                let ganancia = 0;
+                if (costoLote > 0) {
+                    ganancia = ((nuevoPrecio - costoLote) / costoLote) * 100;
+                    
+                    // Asegurar que el margen de ganancia se muestre siempre positivo (o negativo)
+                    margenGananciaDisplay.textContent = `${ganancia.toFixed(2)}%`;
+                    margenGananciaDisplay.classList.remove('text-success', 'text-danger');
+                    if (ganancia > 0) {
+                        margenGananciaDisplay.classList.add('text-success');
+                    } else {
+                        margenGananciaDisplay.classList.add('text-danger');
+                    }
+                    
+                } else {
+                    margenGananciaDisplay.textContent = 'N/A';
+                    margenGananciaDisplay.classList.remove('text-success', 'text-danger');
+                }
+            }
+
+            // Inicializar y vincular el evento
+            calculateMargins(); 
+            inputNuevoPrecio.addEventListener('input', calculateMargins);
+
+            // Asegurar que al abrir la modal el input esté visible y enfocado
+            var editarModal = document.getElementById('editarPrecioModal');
+            editarModal.addEventListener('shown.bs.modal', function () {
+                inputNuevoPrecio.focus();
+                // Al abrir, el input debe reflejar el precio actual para que el usuario edite
+                inputNuevoPrecio.value = precioActual.toFixed(2);
+                calculateMargins();
+            });
+        });
+    </script>
+{% endblock %}

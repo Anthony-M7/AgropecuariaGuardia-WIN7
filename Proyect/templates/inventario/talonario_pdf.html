@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Talonario de Precios</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 10pt; }
+        .header { margin-bottom: 20px; border-bottom: 2px solid #28a745; padding-bottom: 10px; }
+        .header h1 { color: #28a745; text-align: center; margin: 0; }
+        .header p { text-align: center; font-size: 9pt; margin: 0; }
+        .area-section { margin-top: 30px; }
+        .area-title { background-color: #e6f7e9; color: #28a745; padding: 5px 10px; font-size: 14pt; border-bottom: 1px solid #ccc; }
+        .details table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        .details th, .details td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+        .details th { background-color: #f2f2f2; font-weight: bold; text-align: center; }
+        .price { font-size: 11pt; font-weight: bold; color: #d9534f; text-align: right; }
+        .stock { font-size: 10pt; text-align: center; }
+        .producto-row:nth-child(even) { background-color: #f9f9f9; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>LISTA DE PRECIOS POR ÁREA DE ALMACÉN</h1>
+        <p>Fecha de Generación: {{ fecha_generacion|date:"d/m/Y H:i:s" }} | Moneda: {{ moneda }}</p>
+    </div>
+
+    <div class="details">
+        {# 💡 ITERAR SOBRE LAS ÁREAS #}
+        {% for area in areas %}
+            {% if area.productos_en_area %}
+            <div class="area-section">
+                <div class="area-title">{{ area.nombre|upper }} ({{ area.prefijo_codigo }})</div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th width="40%">Producto</th>
+                            <th width="15%">Cód. Producto</th>
+                            <th width="15%">Stock Total</th>
+                            <th width="30%">Precio Público ({{ moneda }})</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {# 💡 ITERAR SOBRE LOS PRODUCTOS ANOTADOS DENTRO DE ESA ÁREA #}
+                        {% for producto in area.productos_en_area %}
+                        <tr class="producto-row">
+                            <td>
+                                <strong>{{ producto.nombre }}</strong>
+                                {% if producto.codigoProducto|slice:"-2:" == "-U" %}
+                                    <br><small class="text-muted">{{ producto.unidad_medida.nombre }}</small>
+                                {% else %}
+                                    <br><small class="text-muted">Unidades</small>
+                                {% endif %}
+                            </td>
+                            <td class="stock">{{ producto.codigoProducto }}</td>
+                            <td class="stock">
+                                {{ producto.stock_total|floatformat:2 }} 
+                                {% if producto.codigoProducto|slice:"-2:" == "-U" %}
+                                    <small class="text-muted">{{ producto.unidad_medida.abreviatura }}</small>
+                                {% else %}
+                                    <small class="text-muted">Ud</small>
+                                {% endif %}
+                            </td>
+                            <td class="price">
+                                {# 💡 SIN CONVERSIÓN: Se usa el precio de venta directo (asumido COP) #}
+                                {{ simbolo_moneda }} {{ producto.precio_venta|floatformat:2 }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+</body>
+</html>

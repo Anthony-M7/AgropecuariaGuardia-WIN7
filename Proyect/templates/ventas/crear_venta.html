@@ -1,0 +1,862 @@
+{% extends 'dashboard/base_system.html' %}
+
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Crear Venta{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+<style>
+    /* 💡 CORRECCIÓN DE ESTILOS: Usamos position: relative en el contenedor */
+    .search-container { 
+        position: relative; 
+    }
+    .sticky-top { top: 20px; }
+    .form-control-sm.quantity-input { width: 70px !important; display: inline-block; }
+    #search-results {
+        z-index: 1000; 
+        max-height: 300px; 
+        overflow-y: auto;
+        border-radius: 0 0 .5rem .5rem;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        /* Posición ABSOLUTA dentro del contenedor RELATIVO */
+        position: absolute; 
+        top: 100%; /* Coloca debajo del campo de búsqueda */
+        left: 0;
+        right: 0;
+        width: 100%;
+    }
+    /* Estilos adoptando el color 'brown' (usando bg-success/btn-success como proxy visual) */
+    .bg-brown-light { background-color: #f5f5f5 !important; }
+
+    /* Estilo para la lista de resultados de búsqueda de productos */
+    #search-results li {
+        /* Mantiene los elementos internos en la misma línea */
+        display: flex; 
+        /* Distribuye el espacio entre el nombre y el precio */
+        justify-content: space-between; 
+        /* Alineación vertical */
+        align-items: center; 
+        cursor: pointer;
+        transition: background-color 0.2s;
+        /* Define un ancho máximo para todo el resultado si es necesario */
+        max-width: 100%; 
+        padding: 8px 12px;
+    }
+    .product-name {
+        color: white;
+        /* 1. Evita que el texto salte a la siguiente línea */
+        white-space: nowrap; 
+        
+        /* 2. Oculta el texto que excede el contenedor */
+        overflow: hidden; 
+        
+        /* 3. Muestra los puntos suspensivos (...) donde se corta */
+        text-overflow: ellipsis; 
+        
+        /* 4. Define un ancho máximo para el nombre (crucial) 
+        Esto le permite ocupar la mayor parte del espacio, dejando espacio para el precio. */
+        max-width: 70%; 
+        /* Evita que el nombre del producto empuje el precio */
+        min-width: 0; 
+    }
+
+    /* El precio simplemente debe flotar a la derecha sin cortarse */
+    .product-price {
+        flex-shrink: 0; /* Asegura que el precio no se encoja */
+        margin-left: 10px;
+    }
+
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="content-header">
+        <div class="d-flex flex-column justify-content-between align-items-center mb-3 border-bottom w-100">
+            <h1 class="text-center">
+                Caja Registradora
+                <span class="badge bg-success text-white mb-1 badge-nivel">
+                    {{ user.profile.nivel_usuario|capfirst }}
+                </span>
+            </h1>
+        </div>
+        <p>En esta seccion se va a registrar cada venta de "Agropecuaria Guardia Ramirez".</p>
+    </div>
+
+    <!-- Modal de Registro/Búsqueda de Cliente -->
+    <div class="modal fade" id="clientModal" data-bs-keyboard="false" data-bs-backdrop="static" tabindex="-1" aria-labelledby="clientModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-success bg-brown text-white">
+                    <h5 class="modal-title" id="clientModalLabel">Identificación de Cliente</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted mb-3">Busque un cliente por <strong>Cédula de Identidad</strong> o registre uno nuevo.</p>
+                    
+                    <!-- Búsqueda por Cédula -->
+                    <div class="input-group mb-3">
+                        <input type="text" id="client-cedula-search" class="form-control" placeholder="Ej: V-12345678" required>
+                        <button class="btn btn-success btn-brown" type="button" id="search-client-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.397l3.543 3.543a1 1 0 0 0 1.414-1.414l-3.543-3.543zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Formulario de Registro (Inicialmente oculto) -->
+                    <form id="clientRegistrationForm" style="display: none;" method="POST">
+                        {% csrf_token %}
+                        <h6 class="mt-4 border-bottom pb-2 text-success text-brown">Datos del Nuevo Cliente</h6>
+                        
+                        <!-- El campo de Cédula se mantiene oculto, asumiendo que se llena desde el input de búsqueda. -->
+                        <input type="hidden" id="reg-cedula-hidden" name="cedula">
+
+                        <div class="row">
+                            <!-- Nombres -->
+                            <div class="col-md-6 mb-3">
+                                <label for="reg-nombres" class="form-label">Nombres *</label>
+                                <input type="text" id="reg-nombres" name="nombres" class="form-control" required>
+                            </div>
+
+                            <!-- Apellidos (Añadido para concordar con el form de Django) -->
+                            <div class="col-md-6 mb-3">
+                                <label for="reg-apellidos" class="form-label">Apellidos *</label>
+                                <input type="text" id="reg-apellidos" name="apellidos" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- Teléfono -->
+                        <div class="mb-3">
+                            <label for="reg-telefono" class="form-label">Teléfono</label>
+                            <input type="text" id="reg-telefono" name="telefono" class="form-control" placeholder="Opcional">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success w-100 mt-3" id="register-client-submit">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-plus-fill me-2" viewBox="0 0 16 16"><path d="M1 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-4a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/><path fill-rule="evenodd" d="M13.5 10a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h1.793l-3.147-3.146a.5.5 0 0 1 .708-.708l3.146 3.147V10.5a.5.5 0 0 1 .5-.5"/></svg>
+                            Registrar Cliente
+                        </button>
+                    </form>
+                    
+                    <div id="client-message-box" class="alert mt-3" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- FIN Modal de Cliente -->
+
+    <div class="row mt-4">
+        <!-- Columna Izquierda (8/12): Búsqueda y Carrito -->
+        <div class="col-12 col-lg-8">
+            <!-- 1. Búsqueda de Productos -->
+            <div class="card shadow-sm mb-4 p-3 bg-light search-container">
+                <h4>Búsqueda de Productos</h4>
+                <div class="input-group">
+                    <input type="text" id="product-search" class="form-control" 
+                            placeholder="Buscar por nombre o código (mín. 2 letras)..." 
+                            aria-label="Buscar producto" autocomplete="off">
+                    <button class="btn btn-outline-success" type="button" id="search-btn" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.397l3.543 3.543a1 1 0 0 0 1.414-1.414l-3.543-3.543zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                    </button>
+                </div>
+                <!-- Lista de Resultados (Autocomplete, se posiciona de forma absoluta sobre otros elementos) -->
+                <ul id="search-results" class="list-group" style="display: none;">
+                    <!-- Resultados se insertarán aquí -->
+                </ul>
+            </div>
+
+            <!-- 2. Carrito de Compras -->
+            <div class="card shadow-lg p-4">
+                <h4 class="border-bottom pb-2 mb-3">Detalle de la Venta (<span id="cart-item-count">0</span> productos)</h4>
+                <div class="table-responsive overflow-x-auto">
+                    <table class="table table-striped table-sm align-middle">
+                        <thead>
+                            <tr class="text-nowrap text-center p-4">
+                                <th>Producto</th>
+                                <th class="text-center">Cant/Peso</th>
+                                <th class="text-end">P. Unit</th>
+                                <th class="text-end">Subtotal (<span id="default-currency-symbol">USD</span>)</th>
+                                <th class="text-end">IVA (%)</th>
+                                <th class="text-end">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cart-body" class="text-nowrap text-center p-5">
+                            <!-- Items del carrito se insertarán aquí por JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="cart-empty-message" class="alert alert-info text-center mt-3">
+                    Aún no hay productos en la lista. ¡Busca y agrega!
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna Derecha (4/12): Resumen, Cliente y Pago -->
+        <div class="col-12 col-lg-4 mt-4">
+            <div class="card shadow-lg p-4 sticky-top">
+                
+                <!-- Sección de Cliente -->
+                <h4 class="border-bottom pb-2 mb-3">Cliente</h4>
+                <div id="client-info-box" class="alert alert-secondary p-3 mb-4 rounded">
+                    <p class="mb-1">Cliente Actual: <strong id="current-client-name">Público General</strong></p>
+                    <p class="mb-1 small">Cédula: <span id="current-client-cedula">N/A</span></p>
+                    <input type="hidden" id="current-client-id" value=""> 
+                </div>
+                <button id="change-client-btn" class="btn btn-sm btn-outline-primary mb-4" data-bs-toggle="modal" data-bs-target="#clientModal">
+                    Cambiar / Registrar Cliente
+                </button>
+                <!-- Fin Sección de Cliente -->
+
+                <h4 class="border-bottom pb-2 mb-3">Resumen y Pago</h4>
+                
+                {% csrf_token %}
+
+                <p class="text-muted small">
+                    Precios base en COP. Resumen mostrado en: 
+                    <strong class="text-primary" id="current-display-currency">COP</strong> 
+                    <span class="badge bg-success text-white ms-2" id="tasa-info-bs"></span>
+                    <span class="badge bg-success text-white ms-2" id="tasa-info-cop"></span>
+                </p>
+
+                <ul class="mb-4 p-0">
+                    <li class="d-flex justify-content-between">
+                        <span>Subtotal Neto:</span>
+                        <strong id="summary-subtotal">0.00 <span id="summary-currency-1">USD</span></strong>
+                    </li>
+                    <li class="d-flex justify-content-between">
+                        <span>IVA Total:</span>
+                        <strong id="summary-iva">0.00 <span id="summary-currency-2">USD</span></strong>
+                    </li>
+                    <li class="d-flex justify-content-between bg-success bg-opacity-10 fw-bold">
+                        <span>TOTAL A PAGAR:</span>
+                        <h5 class="mb-0 text-success" id="summary-total">0.00 <span id="summary-currency-3">USD</span></h5>
+                    </li>
+                </ul>
+
+                <h5 class="mt-3 mb-3">Moneda de Pago del Cliente</h5>
+                <div class="mb-3">
+                    <select id="payment-currency-select" class="form-select">
+                        {% for moneda in monedas_permitidas %}
+                            <option value="{{ moneda }}">{{ moneda }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text mt-2">
+                        El total se recalculará a la moneda seleccionada con la tasa actual.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="tipo-venta-select" class="form-label fw-bold">Tipo de Venta</label>
+                    <select id="tipo-venta-select" class="form-select">
+                        <option value="contado">Contado (Pagada)</option>
+                        <option value="credito">Crédito (Pendiente)</option>
+                    </select>
+                </div>
+
+                <div class="alert alert-success text-center p-3 mb-4">
+                    <span class="d-block small text-dark">TOTAL REQUERIDO:</span>
+                    <h2 class="fw-bold mb-0 text-dark" id="required-payment-amount">
+                        0.00 <span id="payment-currency-display">USD</span>
+                    </h2>
+                </div>
+                
+                <button id="finalize-sale-btn" class="btn btn-success btn-lg" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-cart-check me-2" viewBox="0 0 16 16"><path d="M10.854 10.854a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708 0l-1.5 1.5a.5.5 0 1 0 .708.708L7.5 8.707l2.646 2.647a.5.5 0 0 0 .708 0z"/><path d="M.5 1a.5.5 0 0 0 0 1h1.117l.401 1.607 1.498 7.985A.5.5 0 0 0 4 12h1a2 2 0 1 0 0 4 2 2 0 0 0 0-4h7a2 2 0 1 0 0 4 2 2 0 0 0 0-4h1a.5.5 0 0 0 .491-.408l1.5-8A.5.5 0 0 0 14.5 3H2.895l-.462-1.855A.5.5 0 0 0 2 1H.5zm3.915 10L3.102 4h10.796l-1.313 7h-8.17zM6 14a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm7 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/></svg>
+                    Finalizar Venta
+                </button>
+                
+                <div id="message-box" class="alert mt-3" style="display:none;" role="alert"></div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 💡 VARIABLES GLOBALES Y URLS
+    const RAW_TASAS = JSON.parse(`{{ tasas_json|default:'{"moneda_default": "USD", "USD": 1.0, "BS": 1.0, "COP": 1.0}'|safe }}`);
+    const SEARCH_PRODUCT_URL = '{% url "ventas:buscar_producto_api" %}';
+    // URLS SIMULADAS para el Cliente (Asegúrate de definirlas en tu urls.py de Django)
+    const CLIENT_SEARCH_URL = '{% url "ventas:buscar_cliente_api" %}'; 
+    const CLIENT_REGISTER_URL = '{% url "ventas:registrar_cliente_api" %}';
+    
+    const DEFAULT_CURRENCY = RAW_TASAS.moneda_default; 
+
+    let cart = []; 
+    let currentRates = {};
+    let searchTimeout;
+    let currentClient = { 
+        id: null, 
+        nombre: 'Público General', 
+        cedula: '' 
+    }; 
+
+    const $cartBody = document.getElementById('cart-body');
+    const $summarySubtotal = document.getElementById('summary-subtotal');
+    const $summaryIVA = document.getElementById('summary-iva');
+    const $summaryTotal = document.getElementById('summary-total');
+    const $requiredPaymentAmount = document.getElementById('required-payment-amount');
+    const $paymentCurrencySelect = document.getElementById('payment-currency-select');
+    const $paymentCurrencyDisplay = document.getElementById('payment-currency-display');
+    const $finalizeSaleBtn = document.getElementById('finalize-sale-btn');
+    const $searchField = document.getElementById('product-search');
+    const $searchResults = document.getElementById('search-results');
+    const $cartEmptyMessage = document.getElementById('cart-empty-message');
+    const $messageBox = document.getElementById('message-box');
+    const $tasaInfoBs = document.getElementById('tasa-info-bs');
+    const $tasaInfoCop = document.getElementById('tasa-info-cop');
+    const $tipoVentaSelect = document.getElementById('tipo-venta-select');
+
+    // Elementos DOM del Cliente (Nuevos)
+    const $clientModal = new bootstrap.Modal(document.getElementById('clientModal'));
+    const $clientCedulaSearch = document.getElementById('client-cedula-search');
+    const $searchClientBtn = document.getElementById('search-client-btn');
+    const $clientRegistrationForm = document.getElementById('clientRegistrationForm');
+    const $clientMessageBox = document.getElementById('client-message-box');
+    const $currentClientName = document.getElementById('current-client-name');
+    const $currentClientCedula = document.getElementById('current-client-cedula');
+    const $currentClientId = document.getElementById('current-client-id');
+    const $regCedulaHidden = document.getElementById('reg-cedula-hidden');
+    const $regNombre = document.getElementById('reg-nombres');
+    const $regTelefono = document.getElementById('reg-telefono');
+
+    /** Lógica de Cliente **/
+
+    function resetClientDisplay() {
+        // Definimos el objeto por defecto aquí para consistencia
+        const defaultClient = { 
+            id: null, 
+            nombres: 'Público', 
+            apellidos: 'General', 
+            cedula: '' 
+        };
+
+        // Actualizar la caja de información del cliente
+        $currentClientName.textContent = defaultClient.nombres + " " + defaultClient.apellidos;
+        $currentClientCedula.textContent = defaultClient.cedula;
+        $currentClientId.value = '';
+
+        // Limpiar UI
+        $clientRegistrationForm.style.display = 'none';
+        $clientMessageBox.style.display = 'none';
+        $clientCedulaSearch.value = ''; // Limpiar el input de búsqueda
+    }
+
+    resetClientDisplay();
+
+    function displayClient(client) {
+        // Si se pasa un cliente válido, se usa. Si se llama con 'null', se reinicia el display.
+        if (!client) {
+            resetClientDisplay();
+            return;
+        }
+        
+        // Asignar el cliente recibido al ámbito global (si es necesario)
+        currentClient = client;
+
+        // Lógica para mostrar el nombre completo (usando 'nombre' y 'apellido' si están disponibles)
+        const nombreCompleto = (currentClient?.nombres || '') + " " + (currentClient?.apellidos || '');
+        $currentClientName.textContent = nombreCompleto.trim() || "Publico General"; 
+
+        $currentClientCedula.textContent = currentClient.cedula || 'N/A';
+        $currentClientId.value = currentClient.id || ''; 
+        showMessage(`Cliente seleccionado: ${nombreCompleto}`, 'info');
+        
+        // Cierra el modal y limpia otros elementos UI
+        $clientModal.hide(); 
+        $clientRegistrationForm.style.display = 'none';
+        $clientMessageBox.style.display = 'none';
+        $clientCedulaSearch.value = currentClient.cedula || ''; 
+    }
+
+    async function searchClientByCedula(cedula) {
+        cedula = cedula.toUpperCase().trim();
+        if (cedula.length < 5) return;
+
+        try {
+            // MOCK: Esto debería ser una llamada AJAX a Django
+            const url = `${CLIENT_SEARCH_URL}?cedula=${encodeURIComponent(cedula)}`;
+            const response = await fetch(url);
+            const data = await response.json(); // Esperamos { exists: true, client: {...} } o { exists: false }
+
+            if (data.status == "found" && data.client) {
+                // Cliente Encontrado
+                displayClient(data.client);
+                showMessage(`Cliente encontrado: ${data.client.nombre}.`, 'success');
+            } else {
+                // Cliente NO Encontrado -> Mostrar formulario de registro
+                $regCedulaHidden.value = cedula;
+                $clientRegistrationForm.style.display = 'block';
+                $regNombre.focus();
+                showMessage(`Cliente no encontrado con cédula ${cedula}. Ingrese los datos para registrarlo.`, 'warning', true);
+            }
+        } catch (error) {
+            console.error('Error al buscar cliente:', error);
+            showMessage('Error de conexión al buscar cliente.', 'danger', true);
+
+            // 🚨 3. Reinicia el display en caso de error de red
+            resetClientDisplay();   
+        } finally {
+            $searchClientBtn.disabled = false;
+        }
+    }
+
+    async function registerClient(formData) {
+        const cedula = formData.get('cedula');
+        
+        // Validar que la cédula esté presente
+        if (!cedula || cedula === 'N/A') {
+            showMessage('Error: La cédula no puede estar vacía.', 'danger', true);
+            return;
+        }
+
+        document.getElementById('register-client-submit').disabled = true;
+
+        try {
+            // MOCK: Esto debería ser una llamada AJAX a Django
+            const url = CLIENT_REGISTER_URL;
+            const token = document.querySelector('#clientRegistrationForm input[name="csrfmiddlewaretoken"]').value;
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': token, 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.fromEntries(formData))
+            });
+
+            const result = await response.json();
+
+            if (response.ok && response.status === 201) {
+                // Registro Exitoso
+                displayClient(result.client);
+                showMessage(`¡Registro exitoso! Cliente ${result.client.nombres} guardado.`, 'success', true);
+            } else {
+                const errorMessage = result.error || 'Error desconocido al registrar cliente.';
+                showMessage(`Error al registrar: ${errorMessage}`, 'danger', true);
+            }
+        } catch (error) {
+            console.error('Error de red al registrar cliente:', error);
+            showMessage('Error de conexión con el servidor al registrar.', 'danger', true);
+        } finally {
+            document.getElementById('register-client-submit').disabled = false;
+        }
+    }
+
+
+    /** Funciones de Ayuda (Currency, Format, Totals) **/
+    function convertBaseToTarget(amountBase, targetCurrency) {
+        const baseCurrency = DEFAULT_CURRENCY; // Ej: 'BS' o 'COP'
+
+        // bs === bs
+        if (targetCurrency === baseCurrency) {
+            return amountBase;
+        }
+        if (targetCurrency === "USD" && baseCurrency === "BS") {
+            // console.log(amountBase, currentRates)
+            amountBase = amountBase * currentRates["BS"]
+            amountBase = amountBase / currentRates["COP"]
+            return amountBase;
+        }
+        if (targetCurrency === "COP" && baseCurrency === "BS") {
+            // console.log(amountBase, currentRates)
+            amountBase = amountBase * currentRates["BS"]
+            return amountBase;
+        }
+        if (baseCurrency === "USD") {
+            if (targetCurrency === "BS") {
+                amountBase = amountBase * currentRates["COP"]
+                amountBase = amountBase / currentRates["BS"]
+                return amountBase;
+            }
+            if (targetCurrency === "COP") {
+                amountBase = amountBase * currentRates["COP"]
+                return amountBase;
+            }
+        }
+        
+        if (baseCurrency === "COP") {
+            if (targetCurrency == "USD") {
+                targetCurrency = "COP"
+            }
+
+            amountBase = amountBase / currentRates[targetCurrency]
+            return amountBase;
+        }
+
+        if (!currentRates[targetCurrency] || !currentRates[baseCurrency]) {
+            return amountBase; 
+        }
+        
+        return amountBase * currentRates[targetCurrency];
+    }
+
+    function formatCurrency(value) {
+        return (Math.round(value * 100) / 100).toLocaleString('es-VE', { minimumFractionDigits: 2 });
+    }
+
+    function renderCartItem(item) {
+        // item.precio_venta y item.cantidad están en DEFAULT_CURRENCY (Ej: BS)
+        const itemSubtotalDisplay = item.precio_venta * item.cantidad; 
+        
+        const rowId = `cart-row-${item.producto_id}`;
+        let row = document.getElementById(rowId);
+
+        if (!row) {
+            row = document.createElement('tr');
+            row.id = rowId;
+            $cartBody.appendChild(row);
+        }
+
+        // Usar 'any' si está permitido decimales, de lo contrario, '1' para enteros.
+        const stepValue = item.allowDecimals ? '0.1' : '1'; 
+
+        // console.log(stepValue)
+        
+        // 💡 Definimos el valor mínimo aquí también (puede ser 0.01 si permite decimales, o 1 si son enteros)
+        const minValue = item.allowDecimals ? '0.1' : '1';
+        
+        // console.log(minValue)
+
+        // 💡 CAMBIO CRÍTICO: El P. Unit ahora muestra item.precio_venta que YA ESTÁ CONVERTIDO (en BS)
+        row.innerHTML = `
+            <td><strong class="text-primary">${item.nombre}</strong></td>
+            <td class="text-center">
+                <input type="number" data-id="${item.producto_id}" value="${item.cantidad}" min="${minValue}" max="${item.max}" step="${stepValue}"
+                        class="form-control form-control-sm text-center quantity-input">
+            </td>
+            <td class="text-end">${formatCurrency(item.precio_venta)}</td>
+            <td class="text-end fw-bold">${formatCurrency(itemSubtotalDisplay)}</td>
+            <td class="text-end">${item.tasa_iva}%</td>
+            <td class="text-end">
+                <button class="btn btn-danger btn-sm remove-item-btn" data-id="${item.producto_id}" title="Quitar">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x-lg" viewBox="0 0 16 16"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854z"/></svg>
+                </button>
+            </td>
+        `;
+    }
+
+    function calculateAndRenderTotals() {
+        let subtotalNetoBase = 0; // Se suman en la DEFAULT_CURRENCY (Ej: BS)
+        let totalIVABase = 0;
+
+        cart.forEach(item => {
+            // item.precio_venta está en DEFAULT_CURRENCY
+            const subtotalItemBase = item.precio_venta * item.cantidad;
+            const ivaItemBase = subtotalItemBase * (item.tasa_iva / 100);
+            
+            subtotalNetoBase += subtotalItemBase;
+            totalIVABase += ivaItemBase;
+            
+            renderCartItem(item); 
+        });
+
+        const grandTotalBase = subtotalNetoBase + totalIVABase;
+        
+        // La visualización (DEFAULT_CURRENCY) usa los valores base directamente
+        $summarySubtotal.innerHTML = `${formatCurrency(subtotalNetoBase)} <span>${DEFAULT_CURRENCY}</span>`;
+        $summaryIVA.innerHTML = `${formatCurrency(totalIVABase)} <span>${DEFAULT_CURRENCY}</span>`;
+        $summaryTotal.innerHTML = `${formatCurrency(grandTotalBase)} <span>${DEFAULT_CURRENCY}</span>`;
+
+        const paymentCurrency = $paymentCurrencySelect.value;
+        
+        // 💡 CONVERSIÓN A LA MONEDA DE PAGO: Usamos la nueva función convertBaseToTarget
+        const requiredAmount = convertBaseToTarget(grandTotalBase, paymentCurrency);
+        
+        $requiredPaymentAmount.innerHTML = `${formatCurrency(requiredAmount)} <span>${paymentCurrency}</span>`;
+        $paymentCurrencyDisplay.textContent = paymentCurrency;
+        
+        const totalItems = cart.length;
+        document.getElementById('cart-item-count').textContent = totalItems;
+        $finalizeSaleBtn.disabled = totalItems === 0;
+        $cartEmptyMessage.style.display = totalItems === 0 ? 'block' : 'none';
+    }
+
+
+
+    function addItemToCart(productData) {
+        const existingItem = cart.find(item => item.producto_id === productData.id);
+
+        const allowDecimals = productData.nombre.endsWith('(Unidad)');
+        // console.log(allowDecimals);
+
+
+        if (existingItem) {
+        existingItem.cantidad += 1;
+        } else {
+            const newItem = {
+                producto_id: productData.id,
+                nombre: productData.nombre,
+                precio_venta: parseFloat(productData.precio_venta), 
+                tasa_iva: parseFloat(productData.tasa_iva),
+                cantidad: 1,
+                max: productData.stock_disponible || productData.lote__cantidad_actual,
+                allowDecimals: allowDecimals 
+            };
+            cart.push(newItem);
+        }
+        
+        $searchField.value = '';
+        $searchResults.style.display = 'none';
+
+        calculateAndRenderTotals();
+    }
+
+    
+    function removeItemFromCart(productId) {
+        // ... Lógica para remover del carrito (sin cambios)
+        cart = cart.filter(item => item.producto_id !== productId);
+        const row = document.getElementById(`cart-row-${productId}`);
+        if (row) row.remove();
+        calculateAndRenderTotals();
+    }
+
+    /** Lógica de Búsqueda de Productos (AJAX OPTIMIZADO) **/
+    async function searchProducts(query) {
+        $searchResults.innerHTML = '<li class="list-group-item text-muted">Buscando productos...</li>';
+        $searchResults.style.display = 'block';
+        
+        try {
+            const url = `${SEARCH_PRODUCT_URL}?q=${encodeURIComponent(query)}`;
+            const response = await fetch(url);
+            const filteredProducts = await response.json(); 
+
+            $searchResults.innerHTML = '';
+
+            if (filteredProducts.length > 0) {
+                filteredProducts.forEach(p => {
+                    const item = document.createElement('li');
+                    item.className = 'product-results bg-success bg-brown';
+                    
+                    // 💡 CRÍTICO: Usamos p.precio_venta que YA ESTÁ CONVERTIDO (Ej: BS)
+                    const priceDisplay = parseFloat(p.precio_venta); 
+
+                    item.innerHTML = `
+                        <span class="product-name">
+                        ${p.nombre} 
+                        </span>
+                        <span class="badge bg-warning float-end">
+                            ${DEFAULT_CURRENCY} ${formatCurrency(priceDisplay)}
+                        </span>
+                    `;
+                    item.addEventListener('click', () => addItemToCart(p));
+                    $searchResults.appendChild(item);
+                });
+            } else {
+                $searchResults.innerHTML = '<li class="list-group-item text-warning">No se encontraron resultados.</li>';
+            }
+        } catch (error) {
+            console.error('Error en la búsqueda AJAX:', error);
+            $searchResults.innerHTML = '<li class="list-group-item text-danger">Error de conexión al buscar.</li>';
+        }
+    }
+
+
+
+    /** Finalizar Venta (AJAX POST) **/
+    async function finalizeSale() {
+        if (cart.length === 0) { showMessage('El carrito está vacío.', 'warning'); return; }
+
+        $finalizeSaleBtn.disabled = true;
+        $finalizeSaleBtn.textContent = 'Procesando...';
+        $finalizeSaleBtn.classList.replace('btn-success', 'btn-secondary');
+        
+        const token = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+
+        const transactionData = {
+            cliente_id: currentClient.id, // Enviar el ID del cliente seleccionado
+            moneda_pago: $paymentCurrencySelect.value,
+            tipo_venta: $tipoVentaSelect.value,
+            moneda_base_display: DEFAULT_CURRENCY,
+            detalles: cart.map(item => ({
+                producto_id: item.producto_id,
+                cantidad: item.cantidad
+            }))
+        };
+
+        // console.log(transactionData)
+        
+        const url = '{% url "ventas:procesar_venta_api" %}'; 
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+                body: JSON.stringify(transactionData)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                showMessage(`Venta Finalizada! Total: ${formatCurrency(result.total_factura)} ${transactionData.moneda_pago}.`, 'success');
+                // Limpiar todo después de una venta exitosa
+                cart = [];
+                $cartBody.innerHTML = '';
+                displayClient(null); // Resetear a cliente por defecto
+                calculateAndRenderTotals();
+            } else {
+                const errorMessage = result.error || 'Error desconocido al procesar la venta.';
+                showMessage(`Error de Venta: ${errorMessage}`, 'danger');
+            }
+
+        } catch (error) {
+            showMessage('Error de conexión con el servidor. Intente de nuevo.', 'danger');
+        } finally {
+            $finalizeSaleBtn.textContent = 'Finalizar Venta';
+            $finalizeSaleBtn.classList.replace('btn-secondary', 'btn-success');
+            $finalizeSaleBtn.disabled = (cart.length === 0);
+        }
+    }
+
+
+    /** Event Listeners **/
+    function setupEventListeners() {
+        
+        // 1. Búsqueda de Productos con Retardo (Debounce)
+        $searchField.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            const query = e.target.value.trim();
+            
+            if (query.length < 2) {
+                $searchResults.style.display = 'none';
+                return;
+            }
+
+            searchTimeout = setTimeout(() => {
+                searchProducts(query);
+            }, 300);
+        });
+
+        // 2. Cambios en el Carrito (Cantidad y Remover)
+        $cartBody.addEventListener('change', (e) => {
+            if (e.target.classList.contains('quantity-input')) {
+                const inputElement = e.target;
+                const productId = parseInt(inputElement.dataset.id);
+                
+                // 💡 LÓGICA CLAVE: Usar parseFloat si está permitido, sino usar parseInt
+                let newQuantity;
+                
+                const item = cart.find(i => i.producto_id === productId);
+                
+                if (item.allowDecimals) {
+                    newQuantity = parseFloat(inputElement.value);
+                } else {
+                    newQuantity = parseInt(inputElement.value); 
+                }
+                
+
+                let maxStock;
+                if (item.allowDecimals) {
+                    maxStock = parseFloat(item.max);
+                } else {
+                    maxStock = parseInt(item.max);
+                }
+                
+                if (!item) return;
+
+                
+                // 💡 CAMBIO CRÍTICO: VALIDACIÓN DE MÁXIMO STOCK
+                if (newQuantity > maxStock) {
+                    newQuantity = maxStock;
+                    inputElement.value = maxStock; // Ajusta el valor en el campo visual
+                    showMessage(`La cantidad máxima de stock para ${item.nombre} es ${maxStock}. Se ajustó la cantidad.`, 'warning');
+                }
+                
+                if (newQuantity <= 0 || isNaN(newQuantity)) {
+                    removeItemFromCart(productId);
+                    return;
+                }
+
+                item.cantidad = newQuantity;
+                calculateAndRenderTotals();
+            }
+        });
+        
+        $cartBody.addEventListener('click', (e) => {
+            if (e.target.closest('.remove-item-btn')) {
+                const button = e.target.closest('.remove-item-btn');
+                const productId = parseInt(button.dataset.id);
+                removeItemFromCart(productId);
+            }
+        });
+        
+        // 3. Listener de Moneda y Finalizar
+        $paymentCurrencySelect.addEventListener('change', calculateAndRenderTotals);
+        $finalizeSaleBtn.addEventListener('click', finalizeSale);
+
+        // 4. Ocultar resultados de búsqueda de productos al hacer clic fuera
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-container')) {
+                $searchResults.style.display = 'none';
+            }
+        });
+
+        // 5. Lógica del Modal de Cliente
+        
+        // Búsqueda de cliente al hacer clic en el botón
+        $searchClientBtn.addEventListener('click', () => {
+            searchClientByCedula($clientCedulaSearch.value);
+        });
+
+        // Búsqueda de cliente al presionar Enter en el campo de cédula
+        $clientCedulaSearch.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // Previene la sumisión del formulario
+                searchClientByCedula(e.target.value);
+            }
+        });
+
+        // Sumisión del formulario de registro
+        $clientRegistrationForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData($clientRegistrationForm);
+            // La cédula ya está copiada en el input hidden
+            registerClient(formData);
+        });
+        
+        // Listener para limpiar el formulario de registro al cerrar el modal
+        document.getElementById('clientModal').addEventListener('hidden.bs.modal', function () {
+            $clientRegistrationForm.style.display = 'none';
+            $clientMessageBox.style.display = 'none';
+            $clientRegistrationForm.reset();
+        });
+    }
+
+    function showMessage(message, type, forClientModal = false) {
+        const targetBox = forClientModal ? $clientMessageBox : $messageBox;
+        targetBox.textContent = message;
+        targetBox.className = `alert mt-3 alert-${type}`;
+        targetBox.style.display = 'block';
+        setTimeout(() => { targetBox.style.display = 'none'; }, 5000);
+    }
+
+
+    /** Inicialización **/
+
+    function initVenta() {
+        // currentRates contendrá: 1 USD = X BS y 1 USD = X COP
+        currentRates = {
+            'USD': parseFloat(RAW_TASAS.USD || 1.0),
+            'BS': parseFloat(RAW_TASAS.BS || 1.0), 
+            'COP': parseFloat(RAW_TASAS.COP || 1.0)
+        };
+
+        document.querySelectorAll('[id^="summary-currency-"]').forEach(el => el.textContent = DEFAULT_CURRENCY);
+        document.getElementById('default-currency-symbol').textContent = DEFAULT_CURRENCY;
+        document.getElementById('current-display-currency').textContent = DEFAULT_CURRENCY;
+        
+        const tasaBS = currentRates['BS'].toFixed(2);
+        const tasaCOP = currentRates['COP'].toFixed(2);
+
+        $tasaInfoBs.textContent = `1 USD ≈ ${tasaBS} BS`;
+        $tasaInfoCop.textContent = `1 USD ≈ ${tasaCOP} COP`;
+
+        $paymentCurrencySelect.value = 'USD';
+        displayClient(currentClient); 
+        calculateAndRenderTotals(); // 💡 Llamada para inicializar el resumen a cero (si el carrito está vacío)
+        setupEventListeners();
+
+        $clientModal.show();
+    }
+
+    window.onload = initVenta;
+</script>
+{% endblock %}

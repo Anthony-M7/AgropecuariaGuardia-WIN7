@@ -1,0 +1,147 @@
+{% extends 'dashboard/base_system.html' %}
+
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Registro de Producto{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="content-header">
+        <div class="d-flex flex-column justify-content-between align-items-center mb-3 border-bottom w-100">
+            <h1 class="text-center">
+                Productos
+                <span class="badge bg-success text-white mb-1 badge-nivel">
+                    {{ user.profile.nivel_usuario|capfirst }}
+                </span>
+            </h1>
+        </div>
+        <p>En esta sección puede registrar o modificar los datos de un producto de la "Agropecuaria Guardia Ramirez".</p>
+    </div>
+
+    <div class="container pb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+
+                <div class="card card-detail mt-5">
+                    <!-- Sección de Encabezado y Foto -->
+                    <div class="profile-header p-5 pb-2 mb-1 d-flex flex-column align-items-center">
+                        <h1 class="h2 mb-0">{{ perfil.user.first_name }} {{ perfil.user.last_name }}</h1>
+                        <p class="lead">{{ perfil.get_cargo_display }} ({{ perfil.user.username }})</p>
+                    </div>
+
+                    <div class="px-5 pb-4">
+                        <div class="text-center">
+                            <!-- Si tienes foto de perfil, úsala -->
+                            {% if perfil.foto_perfil %}
+                                <img src="{{ perfil.foto_perfil.url }}" alt="Foto de Perfil" class="rounded-circle profile-img">
+                            {% else %}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" fill="#ced4da" class="bi bi-person-circle profile-img" viewBox="0 0 16 16">
+                                    <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+                                    <path fill-rule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/>
+                                </svg>
+                            {% endif %}
+                        </div>
+
+                        <div class="mt-4 row text-center">
+                            <div class="col-md-6 mb-3">
+                                <p class="mb-1 text-muted">Email:</p>
+                                <p class="fw-bold">{{ perfil.user.email }}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <p class="mb-1 text-muted">Teléfono:</p>
+                                <p class="fw-bold">{{ perfil.telefono|default:"N/A" }}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <p class="mb-1 text-muted">Nivel de Acceso:</p>
+                                <p class="fw-bold">{{ perfil.get_nivel_usuario_display }}</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <p class="mb-1 text-muted">Estado:</p>
+                                <p class="fw-bold">
+                                    {% if perfil.estado == 'activo' %}
+                                        <span class="badge bg-success">{{ perfil.get_estado_display }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">{{ perfil.get_estado_display }}</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <p class="mb-1 text-muted">Fecha de Contratación:</p>
+                                <p class="fw-bold">{{ perfil.fecha_contratacion|date:"Y-m-d"|default:"N/A" }}</p>
+                            </div>
+                        </div>
+
+                        <!-- ESTADÍSTICAS DEL USUARIO -->
+                        <div class="mt-5 border-top pt-4">
+                            <h3 class="h4 mb-4 text-secondary">Estadísticas de Rendimiento</h3>
+                            <div class="row">
+                                
+                                <!-- Caja de Ventas Totales -->
+                                <div class="col-md-6 mb-4">
+                                    <div class="stat-box bg-white p-4 border border-primary text-center">
+                                        <p class="text-primary mb-1 fw-bold">Ventas Totales Registradas</p>
+                                        <h4 class="h3 fw-bolder text-primary">
+                                            {{ moneda_simulada }} {{ ventas_totales|default:"0.00" }} 
+                                        </h4>
+                                    </div>
+                                </div>
+                                
+                                <!-- Caja de Días Trabajando (Ejemplo de Métrica) -->
+                                <div class="col-md-6 mb-4">
+                                    <div class="stat-box bg-white p-4 border border-success text-center">
+                                        <p class="text-success mb-1 fw-bold">Días en la Empresa</p>
+                                        {% if perfil.fecha_contratacion %}
+                                            <h4 class="h3 fw-bolder text-success">
+                                                {{ dias_trabajados|default:"0" }} días
+                                            </h4>
+                                        {% else %}
+                                            <h4 class="h3 fw-bolder text-success">N/A</h4>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- PREVIEW DE ÚLTIMAS VENTAS -->
+                        <div class="mt-5 border-top pt-4">
+                            <h3 class="h4 mb-4 text-secondary">Últimas Ventas Registradas (Preview)</h3>
+                            {% if ultimas_ventas %}
+                                <section class="bg-success bg-brown text-white rounded-3">
+                                    {% for venta in ultimas_ventas %}
+                                    <div class="d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <span class="fw-bold">{{ venta.fecha|date:"d M Y" }}</span> - Cliente: {{ venta.cliente }}
+                                        </div>
+                                        <span class="badge bg-warning p-2 fs-6">
+                                            {{ moneda_simulada }} {{ venta.monto }}
+                                        </span>
+                                    </div>
+                                    {% endfor %}
+                                </section>
+                                <p class="text-end mt-3"><a href="#">Ver Historial Completo de Ventas &rarr;</a></p>
+                            {% else %}
+                                <div class="alert alert-info text-center">
+                                    No hay registros de ventas recientes para este usuario.
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="text-center mt-5">
+                            <a href="{% url 'usuarios_list' %}" class="btn btn-lg btn-outline-secondary">
+                                &larr; Volver al Listado de Usuarios
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}

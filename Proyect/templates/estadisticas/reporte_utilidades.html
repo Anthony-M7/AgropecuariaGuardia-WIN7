@@ -1,0 +1,117 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reporte Operativo</title>
+    <style>
+        /* Estilos CSS (sin cambios) */
+        body { font-family: 'Arial', sans-serif; font-size: 9pt; }
+        .header { margin-bottom: 20px; padding-bottom: 5px; display: flex; flex-direction: row; align-items: center; }
+        .header h1 { color: #28a745; margin: 0; font-size: 16pt; }
+        .header p { margin: 0; font-size: 10pt; }
+        .section-title { font-size: 12pt; color: #333; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-top: 15px; margin-bottom: 10px; font-weight: bold; }
+        .kpi-grid { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .kpi-grid td { border: 1px solid #ccc; padding: 10px; text-align: center; }
+        .kpi-label { font-size: 8pt; color: #666; }
+        .kpi-value { font-size: 14pt; font-weight: bold; margin: 0; }
+        .table-details table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        .table-details th, .table-details td { border: 1px solid #ddd; padding: 5px; text-align: left; }
+        .table-details th { background-color: #f0f0f0; text-align: center; font-size: 8pt; }
+        .utilidad-bruta { background-color: #e6ffec; color: #1e7e34; font-size: 14pt; padding: 5px; font-weight: bold; text-align: right; }
+        
+        .header-logo { width: 20%; float: left; margin-right: 15px; }
+        .header-text { float: left; width: 70%; }
+        .header img { max-width: 80px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-logo">
+             <img src="{% static 'img/favicon_transparente.ico' %}" alt="Logo" style="width: 80px;">
+        </div>
+        <div class="header-text">
+            <h1 style="text-align: left;">AGROPECUARIA GUARDIA RAMIREZ</h1>
+            <h3 style="font-size: 14pt; margin-top: 5px;">REPORTE OPERATIVO DETALLADO</h3>
+            <p style="text-align: left;">Periodo: {{ start_date }} hasta {{ end_date }}</p>
+        </div>
+        <div style="clear: both;"></div>
+    </div>
+
+    <div class="section-title">RESUMEN DE CAJA Y CONTABLE ({{ reporte.moneda_contable }})</div>
+    
+    <table class="kpi-grid">
+        <tr>
+            <td style="width: 25%;">
+                <div class="kpi-label">TOTAL EN VENTAS (COP)</div>
+                <div class="kpi-value">{{ reporte.ventas_totales|floatformat:2 }}</div>
+            </td>
+            <td style="width: 25%; background-color: #ffe0b2;">
+                <div class="kpi-label">TOTAL COBRADO (COP)</div>
+                <div class="kpi-value">{{ reporte.ingreso_caja|floatformat:2 }}</div>
+            </td>
+            <td style="width: 25%;">
+                <div class="kpi-label">COSTO DE COMPRA</div>
+                <div class="kpi-value" style="color: #dc3545;">-{{ reporte.costo_total_merca|floatformat:2 }}</div>
+            </td>
+            <td style="width: 25%; background-color: #ccffcc;">
+                <div class="kpi-label">UTILIDAD BRUTA ESTIMADA</div>
+                <div class="kpi-value" style="color: #1e7e34;">{{ reporte.utilidad_bruta|floatformat:2 }}</div>
+            </td>
+        </tr>
+    </table>
+    
+    <div class="section-title">DETALLE DE PRODUCTOS VENDIDOS (Total: {{ reporte.total_ventas_count }} Items)</div>
+    
+    <div class="table-details">
+        <table>
+            <thead>
+                <tr>
+                    <th width="50%">Producto / Código</th>
+                    <th width="15%">Cant. Total</th>
+                    <th width="20%">Ingresos Netos (COP)</th>
+                    <th width="15%">Costo Estimado (COP)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in reporte.productos_vendidos %}
+                <tr>
+                    <td style="text-align: center;">{{ p.nombre_producto }} <small>({{ p.codigo_producto }})</small></td>
+                    <td style="text-align: center;">{{ p.cantidad_vendida|floatformat:2 }}</td>
+                    <td style="text-align: center;">{{ p.ingresos_netos|floatformat:2 }}</td>
+                    <td style="text-align: center;">{{ p.costo_total_vendido|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" style="text-align: center;">No hay productos vendidos en el periodo.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="section-title">CUENTAS POR COBRAR PENDIENTES</div>
+
+    <div class="table-details">
+        <table>
+            <thead>
+                <tr>
+                    <th width="70%">Cliente</th>
+                    <th width="30%">Saldo Pendiente</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in reporte.clientes_con_deuda %}
+                <tr>
+                    <td style="text-align: center;">{{ c.nombres }} {{ c.apellidos }}</td>
+                    <td style="text-align: center; color: red;">
+                        <strong>{{ c.saldo_pendiente_total|floatformat:2 }} {{ reporte.moneda_contable }}</strong>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="2" style="text-align: center;">No hay deudas a crédito pendientes.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,118 @@
+{% extends 'dashboard/base_system.html' %}
+
+{% load static %}
+
+{% block title %}Guía del Sistema y Bienvenida{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+    .text-justify{
+        text-align: justify;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid py-4">
+        <div class="row">
+            <div class="col-12">
+                
+                <div class="p-5 mb-4 bg-light rounded-3 shadow-sm text-center">
+                    <div class="container-fluid py-5">
+                        <h1 class="display-5 fw-bold">¡Bienvenido(a) al Sistema de Gestión!</h1>
+                        <p class="fs-4">
+                            Hola, <strong class="text-success text-brown">{{ user.first_name|default:user.username }}</strong>. 
+                            Este es tu panel de control central. Aquí tienes una guía rápida para empezar a trabajar de manera eficiente.
+                        </p>
+                        <hr class="my-4">
+                        <p>Tu rol actual es: <span class="badge bg-success bg-brown fs-6"> {{ user.profile.get_nivel_usuario_display|capfirst }}</span></p>
+                    </div>
+                </div>
+
+                <div class="row">
+                    
+                    <div class="col-lg-6 mb-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header bg-success bg-brown text-white">
+                                <h4 class="mb-0"><i class="bi bi-cart-fill me-2"></i> Módulo de Ventas y Productos</h4>
+                            </div>
+                            <div class="card-body">
+                                <p class="lead text-justify">Esta es la funcionalidad principal del sistema.</p>
+                                
+                                <h5>Función Clave 1: Gestión de Productos</h5>
+                                <section class="mb-3 rounded-3 guide-section-content text-justify border-bottom border-start border-success border-brown">
+                                    <div class="p-3">
+                                        <strong>Registro:</strong> Asegúrate de que cada producto tenga su costo base (USD) y precio de venta.
+                                    </div>
+                                    <div class="p-3 border-top border-light"> <strong>Lotes:</strong> El sistema gestiona el costo del producto basándose en el **último lote** ingresado, garantizando la precisión del margen.
+                                    </div>
+                                </section>
+                                
+                                <h5>Función Clave 2: Realización de Ventas</h5>
+                                <section class="mb-3 rounded-3 guide-section-content text-justify border-bottom border-start border-primary border-brown">
+                                    <div class="p-3">
+                                        <strong>Búsqueda:</strong> Usa la barra para buscar productos por nombre o código.
+                                    </div>
+                                    <div class="p-3 border-top border-light">
+                                        <strong>Clientes:</strong> Puedes buscar clientes por cédula, registrarlos en el momento si no existen, o usar la opción "Público General".
+                                    </div>
+                                    <div class="p-3 border-top border-light">
+                                        <strong>Moneda:</strong> Los precios se basan en USD, pero puedes finalizar la venta en la moneda local (Bs, COP) usando la **tasa de cambio oficial** del día.
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6 mb-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header bg-success bg-brown text-white">
+                                <h4 class="mb-0"><i class="bi bi-gear-fill me-2"></i> Configuración y Administración</h4>
+                            </div>
+                            <div class="card-body">
+                                <p class="lead text-justify">Aquí controlas la tasa de cambio, el personal y la seguridad.</p>
+
+                                <h5>Función Clave 3: Tasa de Cambio</h5>
+                                <section class="mb-3 rounded-3 guide-section-content text-justify border-bottom border-start border-success border-brown">
+                                    <div class="p-3">
+                                        <strong>Actualización:</strong> Los administradores deben actualizar la tasa de cambio (Bolívares y COP) diariamente para garantizar precios correctos en las transacciones.
+                                    </div>
+                                    <div class="p-3 border-top border-light">
+                                        <strong>Visualización:</strong> Puedes alternar la visualización de precios en el panel entre USD, Bs y COP según la configuración activa.
+                                    </div>
+                                </section>
+
+                                <h5>Función Clave 4: Perfiles y Permisos</h5>
+                                <section class="mb-3 rounded-3 guide-section-content text-justify border-bottom border-start border-info border-brown">
+                                    <div class="p-3">
+                                        <strong>Roles:</strong> Los niveles de usuario (Admin, Supervisor, Vendedor) controlan el acceso a módulos críticos como la edición de precios, el inventario y la configuración.
+                                    </div>
+                                    <div class="p-3 border-top border-light">
+                                        <strong>Salario:</strong> El sistema gestiona el salario base del personal y lo convierte automáticamente a la moneda de referencia, si es necesario.
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mt-4 p-4 shadow-sm">
+                    <h3 class="h4 text-secondary mb-3">Enlaces de Interés:</h3>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-start">
+                        <a href="{% url 'productos' %}" class="btn btn-outline-success btn-outline-brown btn-lg">
+                            <i class="bi bi-box-seam me-1"></i> Ver Productos
+                        </a>
+                        <a href="{% url 'ventas:crear_venta' %}" class="btn btn-success btn-brown btn-lg">
+                            <i class="bi bi-cash me-1"></i> Iniciar Nueva Venta
+                        </a>
+                        <a href="{% url 'usuario_detail' user.profile.pk %}" class="btn btn-outline-success btn-outline-brown btn-lg">
+                            <i class="bi bi-person-circle me-1"></i> Mi Perfil
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+{% endblock %}

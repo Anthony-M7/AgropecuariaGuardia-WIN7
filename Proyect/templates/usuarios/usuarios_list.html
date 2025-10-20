@@ -1,0 +1,127 @@
+{% extends "dashboard/base_system.html" %}
+{% load widget_tweaks %}
+{% load static %}
+
+{% block title %}Gestión de Usuarios{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="content-header">
+        <div class="d-flex flex-column justify-content-between align-items-center mb-3 border-bottom w-100">
+            <h1 class="text-center">
+                Gestión de Usuarios
+                <span class="badge bg-success bg-brown text-white mb-1 badge-nivel">
+                    {{ user.profile.nivel_usuario|capfirst }}
+                </span>
+            </h1>
+        </div>
+        <p>En esta sección puede visualizar, editar o eliminar los perfiles de los empleados de la "Agropecuaria Guardia Ramirez".</p>
+    </div>
+
+    <div class="container-fluid mt-4"> 
+        {% if user.profile.nivel_usuario == 'admin' %}
+        <div class="d-flex justify-content-end mb-3">
+            <!-- Botón para crear nuevo usuario (Asegúrate de tener la URL 'usuario_create') -->
+            <a href="{% url 'custom_user_add' %}" class="btn btn-success btn-brown d-flex align-items-center">
+                <svg height="20px" width="20px" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 502.987 502.987" class="me-2" fill="currentColor" xml:space="preserve">
+                    <g>
+                        <g>
+                            <circle cx="185.994" cy="102.008" r="102.008" fill="currentColor"></circle>
+                            <path d="M334.444,261.459c-13.244,0-25.95,2.243-37.9,6.191c-25.216-32.335-65.273-53.323-110.55-53.323 c-76.361,0.022-138.226,59.471-138.226,132.898v73.794h172.437c16.221,47.585,61.261,81.969,114.239,81.969 c66.611,0,120.775-54.186,120.775-120.775S401.055,261.459,334.444,261.459z M240.309,382.213 c0-51.899,42.236-94.156,94.135-94.156c51.942,0,94.178,42.257,94.178,94.156c0,51.921-42.236,94.156-94.178,94.156 C282.545,476.369,240.309,434.134,240.309,382.213z" fill="currentColor"></path>
+                            <path d="M351.269,312.97h-29.983c-0.022,14.366,0,52.158,0,52.158s-32.529,0-48.621,0.043v29.962 c16.092-0.022,48.621-0.022,48.621-0.022s0,37.749-0.022,52.18h29.983c0.022-14.431,0.022-52.18,0.022-52.18s32.507,0,48.599,0 v-29.983c-16.092,0-48.599,0-48.599,0S351.226,327.337,351.269,312.97z" fill="currentColor"></path>
+                        </g>
+                    </g>
+                </svg>
+                Nuevo Usuario
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="card p-4">
+            <h2 class="card-title h4 border-bottom pb-2 mb-4">Lista de Empleados ({{ perfiles|length }})</h2>
+            
+            {% if perfiles %}
+            <div class="table-responsive-sm overflow-x-auto">
+                <table class="table table-hover align-middle">
+                    <thead class="table-success border-success table-brown border-brown text-center text-nowrap">
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Nombre Completo</th>
+                            <th>Nivel</th>
+                            <th>Cargo</th>
+                            <th>Teléfono</th>
+                            <th>Estado</th>
+                            {% if user.profile.nivel_usuario == 'admin' %}
+                            <th>Acciones</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody class="text-center text-nowrap">
+                        {% for perfil in perfiles %}
+                        {% if perfil.user.username != "admin" %} <!-- Agregar la N al 'admin' antes de subir a produccion -->
+                            <tr>
+                                <td class="fw-bold text-dark">{{ perfil.user.username }}</td>
+                                <td>{{ perfil.user.first_name }} {{ perfil.user.last_name }}</td>
+                                <td><span class="badge bg-success bg-brown">{{ perfil.get_nivel_usuario_display }}</span></td>
+                                <td>{{ perfil.get_cargo_display }}</td>
+                                <td>{{ perfil.telefono|default:"N/A" }}</td>
+                                <td>
+                                    {% if perfil.estado == 'activo' %}
+                                        <span class="badge status-badge bg-success text-white">{{ perfil.get_estado_display }}</span>
+                                    {% elif perfil.estado == 'inactivo' %}
+                                        <span class="badge status-badge bg-warning text-dark">{{ perfil.get_estado_display }}</span>
+                                    {% else %}
+                                        <span class="badge status-badge bg-danger text-white">{{ perfil.get_estado_display }}</span>
+                                    {% endif %}
+                                </td>
+                                {% if user.profile.nivel_usuario == 'admin' %}
+                                <td class="text-center text-nowrap">
+                                    <!-- Ver Detalles (Info) -->
+                                    <a href="{% url 'usuario_detail' pk=perfil.pk %}" class="btn btn-sm btn-success btn-brown text-white me-2" title="Ver Detalle">
+                                        <svg width="20px" height="20px" viewBox="0 0 512 512" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="currentColor"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <title>contact-details-filled</title> <g id="Page-1" fill="currentColor"> <g id="icon" fill="currentColor" transform="translate(42.666667, 85.333333)"> <path d="M426.666667,1.42108547e-14 L426.666667,341.333333 L3.55271368e-14,341.333333 L3.55271368e-14,1.42108547e-14 L426.666667,1.42108547e-14 Z M362.666667,213.333333 L234.666667,213.333333 L234.666667,245.333333 L362.666667,245.333333 L362.666667,213.333333 Z M125.333333,155.733333 L109.333333,155.733333 C78.4053873,155.733333 53.3333333,181.333333 53.3333333,213.333333 L53.3333333,213.333333 L181.333333,213.333333 C181.333333,181.333333 156.16,155.733333 125.333333,155.733333 L125.333333,155.733333 Z M362.666667,149.333333 L234.666667,149.333333 L234.666667,181.333333 L362.666667,181.333333 L362.666667,149.333333 Z M117.333333,78.62624 C101.86936,78.62624 89.3333333,91.162267 89.3333333,106.62624 C89.3333333,122.090213 101.86936,134.62624 117.333333,134.62624 C132.797306,134.62624 145.333333,122.090213 145.333333,106.62624 C145.333333,91.162267 132.797306,78.62624 117.333333,78.62624 Z M362.666667,85.3333333 L234.666667,85.3333333 L234.666667,117.333333 L362.666667,117.333333 L362.666667,85.3333333 Z" id="Combined-Shape"> </path> </g> </g> </g></svg>
+                                    </a>
+                                    <!-- Eliminar (Danger) - Usa Modal -->
+                                    <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ perfil.pk }}" title="Eliminar Perfil">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1Z"/></svg>
+                                    </button>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="alert alert-warning text-center">
+                    No se encontraron perfiles de usuario.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% for perfil in perfiles %}
+    <!-- Modal de Confirmación de Eliminación para {{ perfil.user.username }} -->
+    <div class="modal fade" id="deleteModal{{ perfil.pk }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ perfil.pk }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="deleteModalLabel{{ perfil.pk }}">Confirmar Eliminación</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    ¿Estás seguro de que deseas eliminar permanentemente el perfil de <b>{{ perfil.user.username }}</b> ({{ perfil.get_cargo_display }})? Esta acción no se puede deshacer.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <!-- Asume una URL 'usuario_delete' que toma el pk del perfil -->
+                    <a href="#" class="btn btn-danger">Eliminar</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+{% endblock %}

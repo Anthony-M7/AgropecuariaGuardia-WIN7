@@ -1,0 +1,245 @@
+{% extends 'dashboard/base_system.html' %}
+
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Lista de Ventas{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="content-header">
+        <div class="d-flex flex-column justify-content-between align-items-center mb-3 border-bottom w-100">
+            <h1 class="text-center">
+                Registro de Ventas
+                <span class="badge bg-success text-white mb-1 badge-nivel">
+                    {{ user.profile.nivel_usuario|capfirst }}
+                </span>
+            </h1>
+        </div>
+        <p>Historial y gestión de ventas de la "Agropecuaria Guardia Ramirez".</p>
+    </div>
+
+    <div class="container-fluid p-4">
+        
+        {# 💡 ESTADÍSTICAS DEL DÍA #}
+        {% if user.profile.nivel_usuario == 'admin' %}
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card bg-brown text-white shadow">
+                    <div class="card-body">
+                        <h5 class="card-title">Ventas Hoy</h5>
+                        <p class="card-text fs-3">{{ stats.total_ingresadas_hoy }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-brown text-white shadow">
+                    <div class="card-body">
+                        <h5 class="card-title">Pendientes Hoy</h5>
+                        <p class="card-text fs-3">{{ stats.pendientes_hoy }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-success text-white shadow">
+                    <div class="card-body">
+                        <h5 class="card-title">Aprobadas Hoy</h5>
+                        <p class="card-text fs-3">{{ stats.aprobadas_hoy }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {# 💡 FORMULARIO DE FILTROS Y BÚSQUEDA #}
+        <form method="get" class="mb-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="id_q" class="form-label">Buscar Venta/Cliente:</label>
+                    <input type="text" name="q" id="id_q" class="form-control" placeholder="Nro Venta, Vendedor, Cliente..." value="{{ q_query }}">
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="id_estado" class="form-label">Filtrar por Estado:</label>
+                    <select name="estado" id="id_estado" class="form-select">
+                        <option value="todos" {% if estado_filtro == 'todos' %}selected{% endif %}>Todos los Estados</option>
+                        <option value="PENDIENTE" {% if estado_filtro == 'PENDIENTE' %}selected{% endif %}>PENDIENTE</option>
+                        <option value="APROBADA" {% if estado_filtro == 'APROBADA' %}selected{% endif %}>APROBADA</option>
+                        <option value="DENEGADA" {% if estado_filtro == 'DENEGADA' %}selected{% endif %}>DENEGADA</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="id_tipo" class="form-label">Filtrar por Tipo:</label>
+                    <select name="tipo" id="id_tipo" class="form-select">
+                        <option value="todos" {% if tipo_filtro == 'todos' %}selected{% endif %}>Todos los Tipos</option>
+                        <option value="contado" {% if tipo_filtro == 'contado' %}selected{% endif %}>Contado</option>
+                        <option value="credito" {% if tipo_filtro == 'credito' %}selected{% endif %}>Crédito</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-2 d-flex justify-content-end">
+                    <button type="submit" class="btn btn-success btn-brown me-2">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                    <a href="{% url 'ventas:lista_ventas' %}" class="btn btn-outline-secondary" title="Limpiar Filtros">Limpiar</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="overflow-x-auto rounded-3 shadow-sm border border-success border-brown">
+            <table class="table table-hover align-middle">
+                <thead class="table-success table-brown text-white text-center text-nowrap">
+                    <tr>
+                        <th class="">#</th>
+                        <th class="">Nro Venta</th>
+                        <th class="">Fecha</th>
+                        <th class="">Vendedor</th>
+                        <th class="">Cliente</th>
+                        <th class="">Tipo</th>
+                        <th class="">Total</th>
+                        <th class="">Estado</th>
+                        <th class="">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="text-center text-nowrap">
+                    {% for venta in ventas %}
+                    <tr>
+                        <td class="">{{ forloop.counter }}</td>
+                        <td class="">VEN-{{ venta.pk }}</td> 
+                        <td class="">{{ venta.fecha_venta|date:"d/m/Y H:i" }}</td>
+                        <td class="">{{ venta.vendedor.user.username }}</td>
+                        
+                        {# 💡 DETALLE DEL CLIENTE #}
+                        <td class="text-start">
+                            {% if venta.cliente %}
+                                <i class="fa-solid fa-user me-1"></i>{{ venta.cliente.nombres|capfirst }} {{ venta.cliente.apellidos|capfirst }}
+                            {% else %}
+                                N/A (Consumidor Final)
+                            {% endif %}
+                        </td>
+                        
+                        {# 💡 TIPO DE VENTA #}
+                        <td class="">
+                            {% if venta.tipo_venta == 'credito' %}
+                                <span class="badge bg-danger"><i class="fa-solid fa-credit-card me-1"></i>Crédito</span>
+                            {% else %}
+                                <span class="badge bg-info"><i class="fa-solid fa-money-bill me-1"></i>Contado</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="">
+                            {# 💡 Muestra la moneda correctamente #}
+                            <span class="total-moneda text-success" 
+                                data-value="{{ venta.total_factura_moneda }}" 
+                                data-moneda="{{ venta.moneda_transaccion }}">
+                                </span>
+                        </td>
+                        <td class="">
+                            {# 💡 Estados con colores coherentes #}
+                            {% if venta.estado == 'APROBADA' %}
+                                <span class="badge bg-success"><i class="fa-solid fa-check me-2"></i>{{ venta.estado }}</span>
+                            {% elif venta.estado == 'DENEGADA' %}
+                                <span class="badge bg-danger"><i class="fa-solid fa-ban me-2"></i>{{ venta.estado }}</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark"><i class="fa-solid fa-hourglass-half me-2"></i>{{ venta.estado }}</span> 
+                            {% endif %}
+                        </td>
+                        <td class="">
+                            <a href="{% url 'ventas:detalle_venta' venta.pk %}" class="btn btn-outline-success btn-outline-brown btn-sm">Ver Detalle</a>
+
+                            {% if es_gerente and venta.estado == 'PENDIENTE' %}
+                                {# Botones de gestión para el Gerente #}
+                                <button onclick="aprobarVenta({{ venta.pk }})" class="btn btn-success btn-sm">Aprobar</button>
+                                <button onclick="denegarVenta({{ venta.pk }})" class="btn btn-danger btn-sm">Denegar</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center p-4">
+                            No se encontraron ventas con los filtros aplicados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        // Función para formatear el número usando el estándar LA/ES (punto para miles, coma para decimales)
+        function formatNumberEs(numberString) {
+            const number = parseFloat(numberString);
+            if (isNaN(number)) return numberString;
+
+            // Usamos 'es-VE' para asegurar el punto como separador de miles y coma como decimal
+            return new Intl.NumberFormat('es-VE', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(number);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const totalElements = document.querySelectorAll('.total-moneda');
+            
+            totalElements.forEach(span => {
+                const rawValue = span.getAttribute('data-value');
+                const moneda = span.getAttribute('data-moneda');
+
+                if (rawValue) {
+                    span.textContent = `${formatNumberEs(rawValue)} COP`;
+                } else {
+                    span.textContent = 'N/A';
+                }
+            });
+        });
+
+        // --- Funciones de Aprobación y Denegación (Inalteradas, ya estaban correctas) ---
+
+        function aprobarVenta(ventaId) {
+            if (confirm('¿Está seguro de que desea APROBAR esta venta? El stock será afectado.')) {
+                fetch(`{% url 'ventas:aprobar_venta' 0 %}`.replace('0', ventaId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json().then(data => ({ status: response.status, body: data })))
+                .then(result => {
+                    alert(result.body.message || result.body.error);
+                    if (result.status === 200) {
+                        window.location.reload(); 
+                    }
+                })
+                .catch(error => console.error('Error al aprobar:', error));
+            }
+        }
+
+        function denegarVenta(ventaId) {
+            if (confirm('¿Está seguro de que desea DENEGAR esta venta? Su estado cambiará a DENEGADA.')) {
+                fetch(`{% url 'ventas:denegar_venta' 0 %}`.replace('0', ventaId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json().then(data => ({ status: response.status, body: data })))
+                .then(result => {
+                    alert(result.body.message || result.body.error);
+                    if (result.status === 200) {
+                        window.location.reload(); 
+                    }
+                })
+                .catch(error => console.error('Error al denegar:', error));
+            }
+        }
+    </script>
+{% endblock %}

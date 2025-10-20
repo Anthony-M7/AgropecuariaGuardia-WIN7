@@ -1,0 +1,53 @@
+{% extends 'dashboard/base_system.html' %}
+
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Reportes Contables{% endblock %}
+
+{% block content %}
+    <div class="content-header">
+        <h1>Análisis y Contabilidad</h1>
+        <p>Generación de reportes detallados de ingresos, costos y cuentas por cobrar.</p>
+    </div>
+
+    <div class="container-fluid p-4">
+        <div class="card shadow p-4">
+            <h2 class="section-title">Generación de Planillas Contables</h2>
+            <p class="section-subtitle">Seleccione el tipo de reporte y el periodo deseado.</p>
+
+            <form id="reporteForm" method="get" action="{% url 'generar_reporte_pdf' %}" target="_blank">
+                
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label for="reporte_tipo" class="form-label">Tipo de Reporte *</label>
+                        <select name="reporte_tipo" id="reporte_tipo" class="form-select" required>
+                            <option value="">Seleccionar...</option>
+                            <option value="UTILIDADES">Balance de Utilidades y Costos</option>
+                            <option value="ABONOS">Registro Detallado de Abonos</option>
+                            </select>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <label for="start_date" class="form-label">Fecha de Inicio *</label>
+                        <input type="date" name="start_date" id="start_date" class="form-control" value="{{ start_date_default }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="end_date" class="form-label">Fecha de Fin *</label>
+                        <input type="date" name="end_date" id="end_date" class="form-control" value="{{ end_date_default }}" required>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="fa-solid fa-file-pdf me-2"></i> Generar Reporte PDF
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    {# 💡 ESPACIO PARA GRÁFICAS ADICIONALES (Opcional) #}
+
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends 'dashboard/base_system.html' %}
+{% load static %}
+{% block title%}Dashboard{% endblock %}
+
+{% block extra_head %}  
+<link rel="stylesheet" href="{% static 'styles/dashboard.css' %}" /> {% endblock%}
+
+{% block content %}  
+<div class="content-header">
+    <div class="d-flex flex-column justify-content-between align-items-center mb-3 border-bottom w-100">
+        <h1 class="text-center">Productos <span class="badge bg-success text-white mb-1 badge-nivel">
+            {{ user.profile.nivel_usuario|capfirst }}
+            </span>  
+        </h1>   
+
+        {% if user.profile.nivel_usuario == 'admin' %}
+        <a href="{% url 'crearProducto' %}" class="btn btn-outline-success btn-outline-brown shadow-sm rounded-pill mb-2">
+            <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
+            >
+                <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
+                <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round">
+                </g>
+                <g id="SVGRepo_iconCarrier">     
+                    <circle
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        fill="none"
+                        stroke-width="1.5"
+                    ></circle>           
+                    <path
+                        d="M15 12L12 12M12 12L9 12M12 12L12 9M12 12L12 15"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                    ></path>
+                </g>
+            </svg>
+            Crear Producto      
+        </a>
+        {% endif %}
+
+        {% if user.profile.nivel_usuario != 'invitado' %}
+        <a href="{% url 'ventas:generar_talonario_pdf' %}" target="_blank" class="btn btn-brown mb-2"><i class="fa-solid fa-file-pdf me-2"></i>Generar Talonario PDF</a>
+        {% endif %}
+    </div>
+    <p>
+        En esta sección se encuentran las distintas categorias de productos de la
+        "Agropecuaria Guardia Ramirez". Presiona en la categoria de tu elección para
+        ver los productos asociados.
+    </p>
+</div>
+
+<div class="container my-5">
+    <div class="row g-4">
+        <a href="{% url 'productosCategoria' 'pesticidas' %}" class="col-12 col-md-6 hover-hero-card">
+            <section class="card hero-card-lg">
+                <div class="card-body d-flex align-items-center justify-content-center">
+                    <h2 class="text-white text-center">Pesticidas</h2>
+                </div>
+            </section>
+        </a> 
+        <a href="{% url 'productosCategoria' 'veterinaria' %}" class="col-12 col-md-6 hover-hero-card">
+            <section class="card hero-card-md">         
+                <div class="card-body d-flex align-items-center justify-content-center">                
+                    <h2 class="text-white text-center">Veterinaria</h2>
+                </div>
+            </section>   
+        </a>
+        <a href="{% url 'productosCategoria' 'ferreteria_construccion' %}" class="col-12 col-md-6 hover-hero-card">
+            <section class="card hero-card-sm">        
+                <div class="card-body d-flex align-items-center justify-content-center">                     
+                    <h2 class="text-white text-center">Ferretería y Construcción</h2>
+                </div>
+            </section>   
+        </a>
+        <a href="{% url 'productosCategoria' 'agropecuaria' %}" class="col-12 col-md-6 hover-hero-card">
+            <section class="card hero-card-sm2">
+                <div class="card-body d-flex align-items-center justify-content-center">                
+                    <h2 class="text-white text-center">Agropecuaria</h2>
+                </div>
+            </section>
+        </a>
+    </div>
+</div>
+{% endblock %} {% block extra_js %}{% endblock %}

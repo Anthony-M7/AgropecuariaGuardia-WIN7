@@ -1,0 +1,554 @@
+{% extends 'dashboard/base_system.html' %}
+
+{% load static %}
+{% load widget_tweaks %}
+{% load math_filters %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+    <script src="{% static 'js/chart.js' %}"></script>
+
+    <style>
+        #global-search-results {
+            z-index: 1000; 
+            max-height: 300px; 
+            overflow-y: auto;
+            border-radius: 0 0 .5rem .5rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            /* Posición ABSOLUTA dentro del contenedor RELATIVO */
+            position: absolute; 
+            top: 100%; /* Coloca debajo del campo de búsqueda */
+            left: 0;
+            right: 0;
+            width: 100%;
+        }
+        /* Estilos adoptando el color 'brown' (usando bg-success/btn-success como proxy visual) */
+        .bg-brown-light { background-color: #f5f5f5 !important; }
+
+        /* Estilo para la lista de resultados de búsqueda de productos */
+        #global-search-results li {
+            /* Mantiene los elementos internos en la misma línea */
+            display: flex; 
+            /* Distribuye el espacio entre el nombre y el precio */
+            justify-content: space-between; 
+            /* Alineación vertical */
+            align-items: center; 
+            /* cursor: pointer; */
+            transition: background-color 0.2s;
+            /* Define un ancho máximo para todo el resultado si es necesario */
+            max-width: 100%; 
+            padding: 8px 12px;
+        }
+        .product-name {
+            color: white;
+            /* 1. Evita que el texto salte a la siguiente línea */
+            white-space: nowrap; 
+            
+            /* 2. Oculta el texto que excede el contenedor */
+            overflow: hidden; 
+            
+            /* 3. Muestra los puntos suspensivos (...) donde se corta */
+            text-overflow: ellipsis; 
+            
+            /* 4. Define un ancho máximo para el nombre (crucial) 
+            Esto le permite ocupar la mayor parte del espacio, dejando espacio para el precio. */
+            max-width: 70%; 
+            /* Evita que el nombre del producto empuje el precio */
+            min-width: 0; 
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="content-header">
+        <div class="d-flex flex-column justify-content-between align-items-center mb-3 border-bottom w-100">
+            <h1 class="text-center">
+                Dashboard
+                <span class="badge bg-success text-white mb-1 badge-nivel">
+                    {{ user.profile.nivel_usuario|capfirst }}
+                </span>
+            </h1>
+            <h5 class="text-muted text-center">
+                <span class="fas fa-user" aria-label="Usuario"></span>
+                Bienvenido, {{ user.first_name }}
+            </h5>
+        </div>
+        <p>Bienvenido al panel de control. Aquí puedes ver un resumen de la información más importante.</p>
+    </div>
+
+    <div class="dashboard-grid">
+
+        {# 💡 NUEVA SECCIÓN DE LISTAS DE ALERTA DETALLADAS #}
+        {% if user.profile.nivel_usuario == 'admin' %}
+        <section class="section-content card mt-4">
+            <h2 class="section-title text-danger">🚨 Reporte Detallado de Riesgo de Inventario</h2>
+            <p class="section-subtitle">Visualización consolidada de productos críticos.</p>
+
+            <ul class="nav nav-tabs" id="alertaTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="bajo-stock-tab" data-bs-toggle="tab" data-bs-target="#bajo-stock" type="button" role="tab">Stock Bajo ({{ alerta_stock_bajo|length }})</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="vencimiento-tab" data-bs-toggle="tab" data-bs-target="#vencimiento" type="button" role="tab">Próx. a Vencer ({{ alerta_vencimiento|length }})</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="agotado-tab" data-bs-toggle="tab" data-bs-target="#agotado" type="button" role="tab">Agotados ({{ alerta_agotado|length }})</button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="alertaTabsContent">
+                
+                {# PESTAÑA 1: STOCK BAJO #}
+                <div class="tab-pane fade show active" id="bajo-stock" role="tabpanel">
+                    <div class="table-responsive mt-3">
+                        <table class="table table-striped table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th class="text-center">Stock Actual</th>
+                                    <th class="text-center">Stock Mínimo</th>
+                                    <th class="text-center">Diferencia</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in alerta_stock_bajo %}
+                                <tr class="table-warning">
+                                    <td>{{ p.nombre }}</td>
+                                    <td class="text-center">{{ p.stock_vendible|floatformat:2 }}</td>
+                                    <td class="text-center">{{ p.stock_minimo }}</td>
+                                    <td class="text-center text-danger">{{ p.stock_vendible|sub:p.stock_minimo|floatformat:2 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center">No hay productos bajo el stock mínimo.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {# PESTAÑA 2: VENCIMIENTO #}
+                <div class="tab-pane fade" id="vencimiento" role="tabpanel">
+                    <div class="table-responsive mt-3">
+                        <table class="table table-striped table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th># Lote</th>
+                                    <th class="text-center">Stock Restante</th>
+                                    <th class="text-center">Fecha de Vencimiento</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for lote in alerta_vencimiento %}
+                                <tr class="table-danger">
+                                    <td>{{ lote.producto__nombre }}</td>
+                                    <td>{{ lote.numero_lote }}</td>
+                                    <td class="text-center">{{ lote.cantidad_actual|floatformat:2 }}</td>
+                                    <td class="text-center">{{ lote.fecha_vencimiento|date:"d-m-Y" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center">No hay lotes próximos a vencer o vencidos.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                {# PESTAÑA 3: AGOTADOS #}
+                <div class="tab-pane fade" id="agotado" role="tabpanel">
+                    <div class="table-responsive mt-3">
+                        <table class="table table-striped table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Código</th>
+                                    <th class="text-center">Stock Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in alerta_agotado %}
+                                <tr class="table-secondary">
+                                    <td>{{ p.nombre }}</td>
+                                    <td>{{ p.codigoProducto }}</td>
+                                    <td class="text-center">{{ p.stock_vendible|floatformat:2 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-center">No hay productos con stock totalmente agotado.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+        
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm p-3 search-container" style="position: relative;"> 
+                    <h5 class="mb-3">Búsqueda Rápida de Inventario</h5>
+                    <div class="input-group">
+                        <input type="text" id="global-search-input" class="form-control" 
+                            placeholder="Buscar por código, barra o nombre..." autocomplete="off">
+                    </div>
+                    
+                    <ul id="global-search-results" 
+                        class="list-group">
+                        </ul>
+                </div>
+            </div>
+        </div>
+
+
+        {# 💡 SECCIÓN DE CONFIGURACIÓN DE TASAS (Simplificada a lectura) #}
+        {% if user.profile.nivel_usuario == 'admin' %}
+        <section class="section-content card">
+            <h2 class="section-title">Configuración Administrativa</h2>
+            <p class="section-subtitle">Tasas y moneda de visualización actuales.</p>
+            
+            <div class="row g-3">
+                <div class="col-md-4 text-center">
+                    <p class="text-muted mb-1">Tasa COP / 1$</p>
+                    <span class="badge bg-secondary fs-6">{{ config.tasa_cambio_cop|floatformat:2|default_if_none:'N/A' }} COP</span>
+                </div>
+                <div class="col-md-4 text-center">
+                    <p class="text-muted mb-1">Tasa BS / 1 COP</p>
+                    <span class="badge bg-secondary fs-6">{{ config.tasa_cambio_bs|floatformat:2|default_if_none:'N/A' }} BS</span>
+                </div>
+                <div class="col-md-4 text-center">
+                    <p class="text-muted mb-1">Precios mostrados en</p>
+                    <span class="badge bg-success bg-brown fs-6">{{ config.mostrar_precios|default_if_none:'COP' }}</span>
+                </div>
+            </div>
+            <button class="btn btn-outline-success btn-outline-brown btn-sm mt-3" data-bs-toggle="modal" data-bs-target="#configuracionModal">Editar Configuración</button>
+        </section>
+        {% endif %}
+        
+        {% if user.profile.nivel_usuario != 'invitado' %}
+        <hr/>
+        
+        <section class="section-content card">
+            <h2 class="section-title">Resumen General por Periodo ({{ periodo_label }})</h2>
+            <p class="section-subtitle">Estadísticas agregadas en {{ moneda_referencia }}.</p>
+
+            <div class="row g-4">
+                {# 💡 VENTA TOTAL #}
+                <section class="col-lg-4">
+                    <div class="bg-success rounded-2 p-3 d-flex flex-column text-white text-center h-100 justify-content-center">
+                        <h3 class="fs-5">Ventas Totales</h3>
+                        <span class="fs-2"><i class="fa-solid fa-boxes-stacked"></i> +{{ ventas_totales }} {{ moneda_referencia }}</span>
+                    </div>
+                </section>
+
+                {# 💡 COMPRA TOTAL #}
+                <section class="col-lg-4">
+                    <div class="bg-danger rounded-2 p-3 d-flex flex-column text-white text-center h-100 justify-content-center">
+                        <h3 class="fs-5">Compras Totales</h3>
+                        <span class="fs-2"><i class="fa-solid fa-wallet"></i> -{{ compras_totales }} {{ moneda_referencia }}</span>
+                    </div>
+                </section>
+
+                {# 💡 BALANCE NETO #}
+                <section class="col-lg-4">
+                    <div class="bg-primary rounded-2 p-3 d-flex flex-column text-white text-center h-100 justify-content-center">
+                        <h3 class="fs-5">Balance Neto</h3>
+                        <span class="fs-2"><i class="fa-solid fa-money-bill"></i> {{ balance_neto_display }} {{ moneda_referencia }}</span>
+                    </div>
+                </section>
+            </div>
+        </section>
+        
+        <hr/>
+        {% endif %}
+
+
+        {% if user.profile.nivel_usuario == "admin" %}
+        <section class="section-content card">
+            <h2 class="section-title">Filtro de Periodo</h2>
+            <p class="section-subtitle">Seleccione el rango para las estadísticas.</p>
+
+            {# 💡 FILTRO DE PERIODO #}
+            <form method="get" class="d-flex justify-content-center">
+                <div class="btn-group" role="group" aria-label="Filtro de Periodo">
+                    <input type="radio" class="btn-check" name="periodo" value="diario" id="btnradio1" autocomplete="off" {% if periodo_seleccionado == 'diario' %}checked{% endif %} onchange="this.form.submit()">
+                    <label class="btn btn-outline-success btn-outline-brown" for="btnradio1">Diario</label>
+
+                    <input type="radio" class="btn-check" name="periodo" value="mensual" id="btnradio2" autocomplete="off" {% if periodo_seleccionado == 'mensual' %}checked{% endif %} onchange="this.form.submit()">
+                    <label class="btn btn-outline-success btn-outline-brown" for="btnradio2">Mensual</label>
+
+                    <input type="radio" class="btn-check" name="periodo" value="anual" id="btnradio3" autocomplete="off" {% if periodo_seleccionado == 'anual' %}checked{% endif %} onchange="this.form.submit()">
+                    <label class="btn btn-outline-success btn-outline-brown" for="btnradio3">Anual</label>
+                </div>
+            </form>
+
+            <p class="text-muted text-center mt-2">Periodo Actual: {{ periodo_label }}</p>
+        </section>
+        
+        <hr/>
+        
+        <div class="row g-4">
+            
+            {# 💡 GRÁFICO DE BALANCE #}
+            <div class="col-lg-6 col-12">
+                <section class="section-content card h-100">
+                    <h2 class="section-title">Balance Últimos 7 Días</h2>
+                    <p class="section-subtitle">Comparativa de ingresos vs egresos.</p>
+                    <div class="mt-3" style="height: 300px;">
+                        <canvas id="daily-balance-chart"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            {# 💡 PRODUCTOS MÁS VENDIDOS #}
+            <div class="col-lg-6 col-12">
+                <section class="section-content card h-100">
+                    <h2 class="section-title">Productos Más Vendidos</h2>
+                    <p class="section-subtitle">Top 3 por cantidad vendida y subtotal.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th class="text-start">Producto</th>
+                                    <th class="text-center">Cantidad</th>
+                                    <th class="text-end">Ingresos (COP)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for producto in productos_mas_vendidos %}
+                                <tr>
+                                    <td class="text-start">{{ producto.nombre_producto }}</td>
+                                    <td class="text-center">{{ producto.cantidad_total|floatformat:2 }}</td>
+                                    <td class="text-end"><span class="badge bg-success bg-brown rounded-pill">{{ producto.ingresos_generados|floatformat:2 }}</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-center text-muted">No hay productos vendidos en este periodo.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+            
+            {# 💡 ÚLTIMAS ENTRADAS (COMPRAS) #}
+            <div class="col-lg-6 col-12">
+                <section class="section-content card h-100">
+                    <h2 class="section-title">Entradas de Stock Recientes</h2>
+                    <p class="section-subtitle">Últimas 5 recepciones de lotes.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th class="text-start">Producto</th>
+                                    <th class="text-center">Cantidad</th>
+                                    <th class="text-center">Fecha</th>
+                                    <th class="text-center">Costo Unit. (COP)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entrada in entradas_recientes %}
+                                <tr>
+                                    <td class="text-start">{{ entrada.producto.nombre }}</td>
+                                    {% if entrada.producto.codigoProducto|default:''|slice:"-2:" == "-U" %}
+                                        <td class="text-center">{{ entrada.cantidad_historica|floatformat:2 }} {{ entrada.producto.unidad_medida.abreviatura }}</td>
+                                    {% else %}
+                                        <td class="text-center">{{ entrada.cantidad_historica|floatformat:2 }} Ud</td>
+                                    {% endif %}
+                                    <td class="text-center">{{ entrada.fecha_entrada|date:"d-m-Y" }}</td>
+                                    <td class="text-center"><span class="badge bg-danger rounded-pill">{{ entrada.costo_unitario_lote|floatformat:4 }}</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted">No hay entradas de productos recientes.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+            
+            {# 💡 ÚLTIMAS VENTAS #}
+            <div class="col-lg-6 col-12">
+                <section class="section-content card h-100">
+                    <h2 class="section-title">Ventas Recientes</h2>
+                    <p class="section-subtitle">Últimas 5 transacciones aprobadas.</p>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th class="text-start">Cliente</th>
+                                    <th class="text-center">Fecha</th>
+                                    <th class="text-center">Tipo</th>
+                                    <th class="text-end">Total Pagado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for venta in ventas_recientes %}
+                                <tr>
+                                    <td class="text-start">{{ venta.cliente.get_full_name|default:"Consumidor Final" }}</td>
+                                    <td class="text-center">{{ venta.fecha_venta|date:"d-m-Y g:i a" }}</td>
+                                    <td class="text-center"><span class="badge {% if venta.tipo_venta == 'credito' %}bg-warning text-dark{% else %}bg-info{% endif %}">{{ venta.get_tipo_venta_display }}</span></td>
+                                    <td class="text-end"><span class="badge bg-success bg-brown rounded-pill">{{ venta.total_factura_moneda|floatformat:2 }} {{ venta.moneda_transaccion }}</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted">No hay ventas recientes.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            {# 💡 MARCAS Y CRÉDITO (Omitidos, ya que no se implementaron completamente las consultas) #}
+
+        </div>
+        {% endif %}
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/chart.js' %}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Aseguramos que la data exista
+            if (document.getElementById('daily-balance-chart')) {
+                const chartDataElement = JSON.parse("{{ chart_data|escapejs }}");
+                
+                const ctx = document.getElementById('daily-balance-chart').getContext('2d');
+                const dailyBalanceChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: chartDataElement.labels, 
+                        datasets: [
+                            {
+                                label: 'Ventas (COP)',
+                                data: chartDataElement.ventas, 
+                                borderColor: 'rgba(40, 167, 69, 1)', 
+                                backgroundColor: 'rgba(40, 167, 69, 0.2)',
+                                fill: true,
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Compras (COP)',
+                                data: chartDataElement.compras, 
+                                borderColor: 'rgba(220, 53, 69, 1)', 
+                                backgroundColor: 'rgba(220, 53, 69, 0.2)',
+                                fill: true,
+                                tension: 0.4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            title: {
+                                display: true,
+                                text: 'Balance Últimos 7 Días'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+
+            // --- LÓGICA DE BÚSQUEDA RÁPIDA ---
+    
+            const SEARCH_DASHBOARD_URL = "{% url 'buscar_producto_dashboard_api' %}";
+            const DETAIL_PRODUCT_URL = "{% url 'detailsProducts' 0 %}";
+            
+            const $searchInput = document.getElementById('global-search-input');
+            const $searchResultsList = document.getElementById('global-search-results');
+            
+            let searchTimeout = null;
+
+            // Función para formatear moneda con separador de miles (punto)
+            function formatCurrency(value) {
+                return parseFloat(value).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function handleSearchInput(query) {
+                if (query.length < 2) {
+                    $searchResultsList.style.display = 'none';
+                    return;
+                }
+
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    fetchProducts(query);
+                }, 300);
+            }
+            
+            async function fetchProducts(query) {
+                $searchResultsList.classList.add = 'list-group';
+                $searchResultsList.innerHTML = '<li class="product-results bg-success bg-brown">Buscando...</li>';
+                $searchResultsList.style.display = 'block';
+
+                try {
+                    const response = await fetch(`${SEARCH_DASHBOARD_URL}?q=${encodeURIComponent(query)}`);
+                    const data = await response.json();
+
+                    $searchResultsList.innerHTML = '';
+
+                    if (data.length === 0) {
+                        $searchResultsList.innerHTML = '<li class="list-group-item text-center text-warning">No se encontraron productos.</li>';
+                        return;
+                    }
+
+                    data.forEach(p => {
+                        const item = document.createElement('li');
+                        // 💡 CLASES DE BOOTSTRAP: list-group-item para darle padding y bordes
+                        item.className = 'product-results bg-success bg-brown'; 
+                        
+                        // Formato para mostrar los precios en los badges
+                        const pricesHTML = `
+                            <span class="badge bg-primary me-2">USD: ${formatCurrency(p.precios.USD)}</span>
+                            <span class="badge bg-secondary me-2">BS: ${formatCurrency(p.precios.BS)}</span>
+                            <span class="badge bg-success">COP: ${formatCurrency(p.precios.COP)}</span>
+                        `;
+
+                        // 💡 ESTRUCTURA LIMPIA CON FLEX:
+                        item.innerHTML = `
+                            <div class="d-flex justify-content-between align-items-center">
+                                
+                                {# IZQUIERDA: Nombre, Código, Stock #}
+                                <div class="me-3">
+                                    <a href="${DETAIL_PRODUCT_URL.replace('0', p.id)}" target="_blank" class="fw-bold text-success">${p.nombre} (${p.codigo})</a>
+                                    ${ (p.codigo && p.codigo.slice(-2) === '-U')
+                                        ? `<small class="d-block text-white">Stock: ${p.stock} ${p.unidad}</small>`
+                                        : `<small class="d-block text-white">Stock: ${p.stock} Ud</small>` }
+                                </div>
+                                
+                                {# DERECHA: Precios Agrupados #}
+                                <div class="d-flex flex-wrap justify-content-end align-items-center">
+                                    ${pricesHTML}
+                                </div>
+                            </div>
+                        `;
+                        $searchResultsList.appendChild(item);
+                    });
+                } catch (error) {
+                    console.error('Error en la búsqueda rápida:', error);
+                    $searchResultsList.innerHTML = '<li class="list-group-item text-center text-danger">Error de conexión.</li>';
+                }
+            }
+            
+            $searchInput.addEventListener('input', (e) => handleSearchInput(e.target.value));
+        
+            // Ocultar resultados al hacer clic fuera
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.search-container')) {
+                    $searchResultsList.style.display = 'none';
+                }
+            });
+        });
+    </script>
+{% endblock %}

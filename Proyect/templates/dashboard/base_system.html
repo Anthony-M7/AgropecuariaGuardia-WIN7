@@ -1,0 +1,667 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Panel de Control{% endblock %} - Agropecuaria Guardia Ramírez</title>
+
+    <link rel="stylesheet" href="{% static 'styles/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'styles/fontawesome-free-web/all.min.css' %}">
+    <link rel="shortcut icon" href="{% static 'img/favicon_transparente.ico' %}" type="image/x-icon">
+
+
+    <link rel="stylesheet" href="{% static 'styles/normalize.css' %}">
+    <link rel="stylesheet" href="{% static 'styles/system.css' %}">
+    <link rel="stylesheet" href="{% static 'styles/loader.css' %}">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-light">
+
+    <div id="loader-container" class="loader-container">
+        <div class="loader-spinner">
+            <?xml version="1.0" encoding="utf-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg version="1.1" id="cog9_1_" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="-13 -13 45 45" enable-background="new 0 0 96 96" xml:space="preserve"><style>.box5631 {
+                transform-origin: 50% 50%;
+                fill:#FBC02D;
+            }
+
+            @keyframes moveBox5631-1 {
+                9.0909090909% {
+                    transform: translate(-12px, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(0px, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(0px, 0);
+                }
+
+                36.3636363636% {
+                    transform: translate(12px, 0);
+                }
+
+                45.4545454545% {
+                    transform: translate(12px, 12px);
+                }
+
+                54.5454545455% {
+                    transform: translate(12px, 12px);
+                }
+
+                63.6363636364% {
+                    transform: translate(12px, 12px);
+                }
+
+                72.7272727273% {
+                    transform: translate(12px, 0px);
+                }
+
+                81.8181818182% {
+                    transform: translate(0px, 0px);
+                }
+
+                90.9090909091% {
+                    transform: translate(-12px, 0px);
+                }
+
+                100% {
+                    transform: translate(0px, 0px);
+                }
+            }
+
+            .box5631:nth-child(1) {
+                animation: moveBox5631-1 4s infinite;
+
+            }
+
+            @keyframes moveBox5631-2 {
+                9.0909090909% {
+                    transform: translate(0, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(12px, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(0px, 0);
+                }
+
+                36.3636363636% {
+                    transform: translate(12px, 0);
+                }
+
+                45.4545454545% {
+                    transform: translate(12px, 12px);
+                }
+
+                54.5454545455% {
+                    transform: translate(12px, 12px);
+                }
+
+                63.6363636364% {
+                    transform: translate(12px, 12px);
+                }
+
+                72.7272727273% {
+                    transform: translate(12px, 12px);
+                }
+
+                81.8181818182% {
+                    transform: translate(0px, 12px);
+                }
+
+                90.9090909091% {
+                    transform: translate(0px, 12px);
+                }
+
+                100% {
+                    transform: translate(0px, 0px);
+                }
+            }
+
+            .box5631:nth-child(2) {
+                animation: moveBox5631-2 4s infinite;
+            }
+
+            @keyframes moveBox5631-3 {
+                9.0909090909% {
+                    transform: translate(-12px, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(-12px, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(0px, 0);
+                }
+
+                36.3636363636% {
+                    transform: translate(-12px, 0);
+                }
+
+                45.4545454545% {
+                    transform: translate(-12px, 0);
+                }
+
+                54.5454545455% {
+                    transform: translate(-12px, 0);
+                }
+
+                63.6363636364% {
+                    transform: translate(-12px, 0);
+                }
+
+                72.7272727273% {
+                    transform: translate(-12px, 0);
+                }
+
+                81.8181818182% {
+                    transform: translate(-12px, -12px);
+                }
+
+                90.9090909091% {
+                    transform: translate(0px, -12px);
+                }
+
+                100% {
+                    transform: translate(0px, 0px);
+                }
+            }
+
+            .box5631:nth-child(3) {
+                animation: moveBox5631-3 4s infinite;
+            }
+
+            @keyframes moveBox5631-4 {
+                9.0909090909% {
+                    transform: translate(-12px, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(-12px, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(-12px, -12px);
+                }
+
+                36.3636363636% {
+                    transform: translate(0px, -12px);
+                }
+
+                45.4545454545% {
+                    transform: translate(0px, 0px);
+                }
+
+                54.5454545455% {
+                    transform: translate(0px, -12px);
+                }
+
+                63.6363636364% {
+                    transform: translate(0px, -12px);
+                }
+
+                72.7272727273% {
+                    transform: translate(0px, -12px);
+                }
+
+                81.8181818182% {
+                    transform: translate(-12px, -12px);
+                }
+
+                90.9090909091% {
+                    transform: translate(-12px, 0px);
+                }
+
+                100% {
+                    transform: translate(0px, 0px);
+                }
+            }
+
+            .box5631:nth-child(4) {
+                animation: moveBox5631-4 4s infinite;
+            }
+
+            @keyframes moveBox5631-5 {
+                9.0909090909% {
+                    transform: translate(0, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(0, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(0, 0);
+                }
+
+                36.3636363636% {
+                    transform: translate(12px, 0);
+                }
+
+                45.4545454545% {
+                    transform: translate(12px, 0);
+                }
+
+                54.5454545455% {
+                    transform: translate(12px, 0);
+                }
+
+                63.6363636364% {
+                    transform: translate(12px, 0);
+                }
+
+                72.7272727273% {
+                    transform: translate(12px, 0);
+                }
+
+                81.8181818182% {
+                    transform: translate(12px, -12px);
+                }
+
+                90.9090909091% {
+                    transform: translate(0px, -12px);
+                }
+
+                100% {
+                    transform: translate(0px, 0px);
+                }
+            }
+
+            .box5631:nth-child(5) {
+                animation: moveBox5631-5 4s infinite;
+            }
+
+            @keyframes moveBox5631-6 {
+                9.0909090909% {
+                    transform: translate(0, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(-12px, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(-12px, 0);
+                }
+
+                36.3636363636% {
+                    transform: translate(0px, 0);
+                }
+
+                45.4545454545% {
+                    transform: translate(0px, 0);
+                }
+
+                54.5454545455% {
+                    transform: translate(0px, 0);
+                }
+
+                63.6363636364% {
+                    transform: translate(0px, 0);
+                }
+
+                72.7272727273% {
+                    transform: translate(0px, 12px);
+                }
+
+                81.8181818182% {
+                    transform: translate(-12px, 12px);
+                }
+
+                90.9090909091% {
+                    transform: translate(-12px, 0px);
+                }
+
+                100% {
+                    transform: translate(0px, 0px);
+                }
+            }
+
+            .box5631:nth-child(6) {
+                animation: moveBox5631-6 4s infinite;
+            }
+
+            @keyframes moveBox5631-7 {
+                9.0909090909% {
+                    transform: translate(12px, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(12px, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(12px, 0);
+                }
+
+                36.3636363636% {
+                    transform: translate(0px, 0);
+                }
+
+                45.4545454545% {
+                    transform: translate(0px, -12px);
+                }
+
+                54.5454545455% {
+                    transform: translate(12px, -12px);
+                }
+
+                63.6363636364% {
+                    transform: translate(0px, -12px);
+                }
+
+                72.7272727273% {
+                    transform: translate(0px, -12px);
+                }
+
+                81.8181818182% {
+                    transform: translate(0px, 0px);
+                }
+
+                90.9090909091% {
+                    transform: translate(12px, 0px);
+                }
+
+                100% {
+                    transform: translate(0px, 0px);
+                }
+            }
+
+            .box5631:nth-child(7) {
+                animation: moveBox5631-7 4s infinite;
+            }
+
+            @keyframes moveBox5631-8 {
+                9.0909090909% {
+                    transform: translate(0, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(-12px, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(-12px, -12px);
+                }
+
+                36.3636363636% {
+                    transform: translate(0px, -12px);
+                }
+
+                45.4545454545% {
+                    transform: translate(0px, -12px);
+                }
+
+                54.5454545455% {
+                    transform: translate(0px, -12px);
+                }
+
+                63.6363636364% {
+                    transform: translate(0px, -12px);
+                }
+
+                72.7272727273% {
+                    transform: translate(0px, -12px);
+                }
+
+                81.8181818182% {
+                    transform: translate(12px, -12px);
+                }
+
+                90.9090909091% {
+                    transform: translate(12px, 0px);
+                }
+
+                100% {
+                    transform: translate(0px, 0px);
+                }
+            }
+
+            .box5631:nth-child(8) {
+                animation: moveBox5631-8 4s infinite;
+            }
+
+            @keyframes moveBox5631-9 {
+                9.0909090909% {
+                    transform: translate(-12px, 0);
+                }
+
+                18.1818181818% {
+                    transform: translate(-12px, 0);
+                }
+
+                27.2727272727% {
+                    transform: translate(0px, 0);
+                }
+
+                36.3636363636% {
+                    transform: translate(-12px, 0);
+                }
+
+                45.4545454545% {
+                    transform: translate(0px, 0);
+                }
+
+                54.5454545455% {
+                    transform: translate(0px, 0);
+                }
+
+                63.6363636364% {
+                    transform: translate(-12px, 0);
+                }
+
+                72.7272727273% {
+                    transform: translate(-12px, 0);
+                }
+
+                81.8181818182% {
+                    transform: translate(-24px, 0);
+                }
+
+                90.9090909091% {
+                    transform: translate(-12px, 0);
+                }
+
+                100% {
+                    transform: translate(0px, 0);
+                }
+            }
+
+            .box5631:nth-child(9) {
+                animation: moveBox5631-9 4s infinite;
+            }</style><g><circle class="box5631" cx="13" cy="1" r="5"/><circle class="box5631" cx="13" cy="1" r="5"/><circle class="box5631" cx="25" cy="25" r="5"/><circle class="box5631" cx="13" cy="13" r="5"/><circle class="box5631" cx="13" cy="13" r="5"/><circle class="box5631" cx="25" cy="13" r="5"/><circle class="box5631" cx="1" cy="25" r="5"/><circle class="box5631" cx="13" cy="25" r="5"/><circle class="box5631" cx="25" cy="25" r="5"/></g></svg>
+        </div>
+    </div>
+    
+    <div class="d-flex" id="wrapper">
+        <div class="bg-dark-brown border-right" id="sidebar-wrapper">
+            <div class="sidebar-heading text-light text-center py-4 fs-4 fw-bold d-flex justify-content-evenly align-items-center">
+                <h2 style="margin: 0;">Menú Principal</h2>
+                <button class="btn btn-primary d-md-none" id="menu-toggle">
+                    <i id="menu-icon" class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="{% url 'dashboard' %}" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0">
+                    <i class="fas fa-chart-line me-2"></i>Dashboard
+                </a>
+                {% if user.profile.nivel_usuario != 'invitado' %}
+                <a href="{% url 'usuarios_list' %}" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0">
+                    <i class="fas fa-users-cog me-2"></i>Gestión de Usuarios
+                </a>
+                {% endif %}
+                <a href="{% url 'productos' %}" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0">
+                    <i class="fas fa-box-open me-2"></i>Productos
+                </a>
+                {% if user.profile.nivel_usuario != 'invitado' %}
+                <a href="{% url 'ventas:crear_venta' %}" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0">
+                    <i class="fa-solid fa-cash-register me-2"></i>Caja Registradora
+                </a>
+                <a href="{% url 'ventas:lista_ventas' %}" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0">
+                    <i class="fa-solid fa-money-bill me-2"></i>Ventas
+                </a>
+                <a href="{% url 'lista_clientes' %}" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0">
+                    <i class="fa-regular fa-address-book me-2"></i>Clientes
+                </a>
+                {% endif %}
+                {% if user.profile.nivel_usuario == 'admin' %}
+                <a href="{% url 'reportes_contables' %}" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0">
+                    <i class="fa-solid fa-square-poll-vertical me-2"></i>Estadisticas
+                </a>
+                <a href="{% url 'admin:index' %}" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0" target="_blank" rel="noopener noreferrer">
+                    <i class="fa-solid fa-cogs me-2"></i>Admin
+                </a>
+                {% endif %}
+                <form action="{% url 'logout' %}" method="post" style="width:100%;">
+                    {% csrf_token %}
+                    <button type="submit" class="list-group-item list-group-item-action bg-dark-brown text-light-beige border-0">
+                        <i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div id="page-content-wrapper">
+            <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom nav-system">
+                <div class="container-fluid px-2">
+                    <div class="d-flex align-items-center justify-content-between" style="width: 100%;">
+                        <button class="btn btn-primary d-md-none me-2" id="menu-toggle-open">
+                            <i class="fas fa-bars"></i>
+                        </button>
+
+                        <div class="navbar-brand d-flex align-items-center gap-0">
+                            <img src="{% static 'img/favicon_transparente.png' %}" alt="Logo">
+                            <h1 class="flex-grow-1">Agropecuaria Guardia Ramirez</h1>
+                        </div>
+
+                        <!-- <div class="d-flex align-items-center">
+                            <button class="btn btn-success notificaciones-btn" id="notification-btn" title="Notificaciones">
+                                <i class="fas fa-bell"></i>
+                            </button>
+                        </div> -->
+                    </div>
+                </div>
+            </nav>
+
+            <div class="container-fluid py-4">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    
+    {% if user.profile.nivel_usuario == 'admin' %}
+    <button 
+        class="btn btn-outline-success btn-outline-brown btn-lg rounded-circle shadow-lg" 
+        style="position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; z-index: 1050;"
+        data-bs-toggle="modal" 
+        data-bs-target="#configuracionModal"
+        aria-label="Abrir Configuración"
+    >
+        <svg width="24px" height="24px" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22 19V22H2V19C2 18.45 2.45 18 3 18H21C21.55 18 22 18.45 22 19Z" 
+                stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" 
+                stroke-linecap="round" stroke-linejoin="round" fill="none"></path> 
+                
+            <path d="M7 11H5V18H7V11Z" fill="currentColor"></path> 
+            <path d="M11 11H9V18H11V11Z" fill="currentColor"></path>
+            <path d="M15 11H13V18H15V11Z" fill="currentColor"></path>
+            <path d="M19 11H17V18H19V11Z" fill="currentColor"></path>
+
+            <path d="M23 22.75H1C0.59 22.75 0.25 22.41 0.25 22C0.25 21.59 0.59 21.25 1 21.25H23C23.41 21.25 23.75 21.59 23.75 22C23.75 22.41 23.41 22.75 23 22.75Z" 
+                stroke="currentColor" stroke-width="1.5" fill="none"></path>
+
+            <path d="M21.37 5.74984L12.37 2.14984C12.17 2.06984 11.83 2.06984 11.63 2.14984L2.63 5.74984C2.28 5.88984 2 6.29984 2 6.67984V9.99984C2 10.5498 2.45 10.9998 3 10.9998H21C21.55 10.9998 22 10.5498 22 9.99984V6.67984C22 6.29984 21.72 5.88984 21.37 5.74984ZM12 8.49984C11.17 8.49984 10.5 7.82984 10.5 6.99984C10.5 6.16984 11.17 5.49984 12 5.49984C12.83 5.49984 13.5 6.16984 13.5 6.99984C13.5 7.82984 12.83 8.49984 12 8.49984Z" 
+                stroke="currentColor" stroke-width="1.5" fill="currentColor"></path> 
+        </svg>
+    </button>
+    {% endif %}
+
+    <div class="modal fade" id="configuracionModal" tabindex="-1" aria-labelledby="configuracionModalLabel" aria-hidden="true" style="z-index: 100000;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow-lg border-success border-brown">
+                <form method="post" action="{% url 'guardar_configuracion' %}">
+                    {% csrf_token %}
+                    
+                    <div class="modal-header bg-success bg-brown text-white">
+                        <h5 class="modal-title" id="configuracionModalLabel">
+                            Ajustes de Precios y Moneda
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    
+                    <div class="modal-body">
+                        <input type="hidden" name="config_id" value="{{ configuracion_obj.pk }}">
+                        
+                        <p class="text-muted small mb-4 border-bottom pb-2">
+                            Configure la tasa de conversión y la moneda de visualización para el sistema.
+                        </p>
+
+                        <div class="mb-3">
+                            <label for="tasa_cop" class="form-label fw-bold">Tasa de COP (Peso Colombiano)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" step="0.01" name="tasa_cambio_cop" id="admin-settings-cop" class="form-control" 
+                                        value="{{ configuracion_obj.tasa_cambio_cop|default_if_none:'0.00'|stringformat:'f' }}" 
+                                        required>
+                                </div>
+                            <div class="form-text">Valor de 1 USD en COP.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="tasa_bs" class="form-label fw-bold">Tasa de BS (Bolívar)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">Bs</span>
+                                <input type="number" step="0.01" name="tasa_cambio_bs" id="admin-settings-bs" class="form-control" 
+                                    value="{{ configuracion_obj.tasa_cambio_bs|default_if_none:'0.00'|stringformat:'f' }}" 
+                                    required>
+                            </div>
+                            <div class="form-text">Valor de 1 USD en Bolívares.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="moneda_display" class="form-label fw-bold">Moneda para Mostrar Precios</label>
+                            <select class="form-select form-select-lg" id="moneda_display" name="mostrar_precios" required>
+                                <option value="USD" {% if configuracion_obj.mostrar_precios == 'USD' %}selected{% endif %}>Dólar Americano (USD)</option>
+                                <option value="COP" {% if configuracion_obj.mostrar_precios == 'COP' %}selected{% endif %}>Peso Colombiano (COP)</option>
+                                <option value="BS" {% if configuracion_obj.mostrar_precios == 'BS' %}selected{% endif %}>Bolívar (BS)</option>
+                            </select>
+                            <div class="form-text">Moneda en la que se visualizarán los precios en el inventario.</div>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="submit" class="btn btn-success shadow btn-brown">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/core/loader.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+
+    <script>
+        // Botón para abrir el menú (en la navbar)
+        document.getElementById("menu-toggle-open").addEventListener("click", function(e) {
+            e.preventDefault();
+            document.getElementById("wrapper").classList.add("toggled");
+        });
+
+        // Botón para cerrar el menú (en la barra lateral)
+        document.getElementById("menu-toggle").addEventListener("click", function(e) {
+            e.preventDefault();
+            document.getElementById("wrapper").classList.remove("toggled");
+        });
+    </script>
+</body>
+</html>

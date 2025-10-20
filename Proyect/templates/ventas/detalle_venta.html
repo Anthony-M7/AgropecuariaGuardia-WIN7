@@ -1,0 +1,184 @@
+{% extends 'dashboard/base_system.html' %}
+
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Detalle de Venta #{{ venta.pk }}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="content-header d-flex flex-column justify-content-center align-items-center mb-4">
+        <div class="d-flex flex-column justify-content-between align-items-center mb-3 border-bottom w-100">
+            <h1 class="text-center">
+                Ventas
+                <span class="badge bg-success bg-brown text-white mb-1">
+                    {{ user.profile.nivel_usuario|capfirst }}
+                </span>
+            </h1>
+        </div>
+        <p>Detalle completo de la transacción de venta <b>#{{ venta.pk }}</b>.</p>
+        {% if user.profile.nivel_usuario == 'admin' %}
+            <a href="{% url 'ventas:generar_factura_pdf' venta.pk %}" target="_blank" class="btn btn-brown mb-2 mt-2"><i class="fa-solid fa-file-pdf me-2"></i>Descargar Factura</a>
+        {% endif %}
+    </div>
+
+    <div class="container bg-white shadow p-4 rounded">
+        
+        <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+            <h1 class="h3 text-dark">Transacción #{{ venta.pk }}</h1>
+            {% if es_gerente and venta.estado != 'APROBADA' %}
+                <form method="post" action="{% url 'ventas:detalle_venta' venta.pk %}" onsubmit="return confirm('¿Confirmas la eliminación de esta venta? Esta acción no se puede deshacer.');">
+                    {% csrf_token %}
+                    <button type="submit" name="action" value="delete" class="btn btn-danger">
+                        Eliminar Venta
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+
+        <h2 class="h5 border-bottom pb-2 mb-3 text-secondary">Información General</h2>
+        <div class="row mb-4">
+            
+            <div class="col-md-3 col-sm-6 mb-3">
+                <p class="text-muted mb-0">Vendedor:</p>
+                <p class="h6 fw-bold">{{ venta.vendedor.user.first_name }} {{ venta.vendedor.user.last_name }} ({{ venta.vendedor.cargo|capfirst }})</p>
+            </div>
+            
+            <div class="col-md-3 col-sm-6 mb-3">
+                <p class="text-muted mb-0">Fecha de Venta:</p>
+                <p class="h6 fw-bold">{{ venta.fecha_venta|date:"d/m/Y H:i" }}</p>
+            </div>
+            
+            <div class="col-md-3 col-sm-6 mb-3"> 
+                <p class="text-muted mb-0">Cliente:</p>
+                {% if venta.cliente %}
+                    <p class="h6 fw-bold text-primary m-0">{{ venta.cliente.get_full_name }}</p>
+                    <small class="text-muted">Cédula: {{ venta.cliente.cedula }}</small>
+                {% else %}
+                    <p class="h6 fw-bold text-secondary">Público General</p>
+                {% endif %}
+            </div>
+            
+            <div class="col-md-3 col-sm-6 mb-3">
+                <p class="text-muted mb-0">Estado de la Venta:</p>
+                <p class="h5 fw-bolder">
+                    {% if venta.estado == 'APROBADA' %}
+                        <span class="text-success">{{ venta.estado }}</span>
+                    {% elif venta.estado == 'DENEGADA' %}
+                        <span class="text-danger">{{ venta.estado }}</span>
+                    {% else %}
+                        <span class="text-warning">{{ venta.estado }}</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <h2 class="h5 border-bottom pb-2 mb-3 text-secondary">Total y Conversión</h2>
+        <div class="bg-light p-4 rounded mb-4 shadow-sm d-flex flex-column flex-md-row align-items-md-center justify-content-md-start">
+            
+            <div class="d-flex align-items-center me-md-4 mb-3 mb-md-0">
+                <label for="moneda_selector" class="h5 text-dark mb-0 me-2">Mostrar Total en:</label>
+                <select id="moneda_selector" class="form-select w-auto h5 fw-bold m-0">
+                    {% for moneda, data in totales_convertidos.items %}
+                        <option 
+                            value="{{ moneda }}" 
+                            data-total="{{ data.total }}" 
+                            data-tasa="{{ data.tasa }}"
+                            {% if data.es_original %}selected{% endif %}
+                        >
+                            {{ moneda }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <p class="display-6 fw-bolder text-success mb-0 ms-md-auto">
+                <span id="total_display">{{ venta.total_factura_moneda }}</span> 
+                <span id="moneda_simbolo">{{ venta.moneda_transaccion }}</span>
+            </p>
+        </div>
+
+        <div class="alert alert-success border-start border-success border-5 mb-4 p-3 small fst-italic">
+            {{ mensaje_tasa_historica|safe }}
+        </div>
+
+        <h2 class="h5 border-bottom pb-2 mb-3 text-secondary">Productos Vendidos</h2>
+        <section class="p-0 mb-4">
+            {% for detalle in detalles %}
+            <div class="p-3 d-flex justify-content-between align-items-center border-bottom border-start border-success border-2 rounded-3 mb-2">
+                <div>
+                    <p class="fw-semibold h6 mb-0">{{ detalle.producto.nombre }}</p>
+                    <small class="text-muted">
+                        Cant: <span class="fw-bold">{{ detalle.cantidad }}</span> | 
+                        P. Unit Pesos: <span class="fw-bold">COP {{ detalle.precio_base_pesos }}</span> |
+                        IVA: {{ detalle.tasa_iva_aplicada }}%
+                    </small>
+                </div>
+                <div class="text-end">
+                    <p class="fw-bold h5 text-success mb-0">Total Línea: COP {{ detalle.subtotal_linea_pesos|add:detalle.iva_linea_pesos }} COP</p> 
+                    <small class="text-muted">Subtotal: COP {{ detalle.subtotal_linea_pesos }} + IVA: COP {{ detalle.iva_linea_pesos }}</small>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+
+        <h2 class="h5 border-bottom pb-2 mb-3 text-secondary">Resumen Contable (COP)</h2>
+        <div class="row justify-content-end">
+            <div class="col-md-5 col-lg-4">
+                <div class="d-flex justify-content-between text-muted mb-1">
+                    <span>Subtotal (COP):</span>
+                    <span>COP {{ venta.subtotal_usd }}</span>
+                </div>
+                <div class="d-flex justify-content-between text-muted mb-1">
+                    <span>IVA Total (COP):</span>
+                    <span>COP {{ venta.iva_total_usd }}</span>
+                </div>
+                <div class="d-flex justify-content-between border-top pt-2 mt-2 h5 fw-bolder text-dark">
+                    <span>TOTAL FACTURA (COP):</span>
+                    <span>COP {{ venta.total_factura_usd }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+        const selector = document.getElementById('moneda_selector');
+        const totalDisplay = document.getElementById('total_display');
+        const monedaSimbolo = document.getElementById('moneda_simbolo');
+        // Buscamos el elemento de la alerta para actualizar el mensaje de tasa
+
+        function updateDisplay() {
+            const selectedOption = selector.options[selector.selectedIndex];
+            const total = selectedOption.getAttribute('data-total');
+            const tasa = selectedOption.getAttribute('data-tasa');
+            const moneda = selectedOption.value;
+
+            // Mostrar el total convertido con formato de moneda local (Venezuela)
+            totalDisplay.textContent = parseFloat(total).toLocaleString('es-VE', { 
+                minimumFractionDigits: 2, 
+                maximumFractionDigits: 2 
+            });
+            monedaSimbolo.textContent = moneda;
+            
+            // Actualizar el mensaje de la tasa histórica
+            let tasaMensaje;
+            if (moneda === 'USD') {
+                tasaMensaje = 'Esta venta fue calculada en USD (Moneda Base). Las tasas de BS y COP mostradas son solo referenciales históricas.';
+            } else {
+                // Se utiliza <b> para negritas, ya que es HTML dentro de un div.
+                tasaMensaje = `El total en <b>${moneda}</b> es calculado con la Tasa Histórica: <b>1 USD = ${tasa} ${moneda}</b> guardada al momento de la venta.`;
+            }
+        }
+
+        selector.addEventListener('change', updateDisplay);
+        // Inicializar la vista con el mensaje y el total correctos (se ejecuta al cargar la página)
+        updateDisplay(); 
+    });
+    </script>
+{% endblock %}
