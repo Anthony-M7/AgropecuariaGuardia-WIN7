@@ -388,7 +388,7 @@
                                     <td class="text-start">{{ venta.cliente.get_full_name|default:"Consumidor Final" }}</td>
                                     <td class="text-center">{{ venta.fecha_venta|date:"d-m-Y g:i a" }}</td>
                                     <td class="text-center"><span class="badge {% if venta.tipo_venta == 'credito' %}bg-warning text-dark{% else %}bg-info{% endif %}">{{ venta.get_tipo_venta_display }}</span></td>
-                                    <td class="text-end"><span class="badge bg-success bg-brown rounded-pill">{{ venta.total_factura_moneda|floatformat:2 }} {{ venta.moneda_transaccion }}</span></td>
+                                    <td class="text-end"><span class="badge bg-success bg-brown rounded-pill">{{ venta.total_factura_moneda|floatformat:2 }} COP</span></td>
                                 </tr>
                                 {% empty %}
                                 <tr><td colspan="4" class="text-center text-muted">No hay ventas recientes.</td></tr>

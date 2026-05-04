@@ -5,9 +5,10 @@ import os
 
 # --- Configuración de desarrollo ---
 DEBUG = False
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '*']
+ALLOWED_HOSTS = ['*']
 SECRET_KEY = 'django-insecure-ro$q1t^y*io*7ss_0+)8p84%*06$^%#@mvoea%ixcwt_!tn1n7'
 
+# settings.py
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',

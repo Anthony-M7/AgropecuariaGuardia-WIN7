@@ -1015,8 +1015,9 @@ def ventaDetallada(request, pk):
                 # Usamos el número de lote del paquete original + un sufijo único.
                 numero_lote=f"{lote_antiguo_obj.numero_lote}-D{timezone.now().strftime('%H%M%S')}",
                 cantidad_actual=cantidad_desagregada,
+                cantidad_historica=cantidad_desagregada,
                 estado_lote=ESTADO_DISPONIBLE,
-                costo_unitario_lote=costo_unitario_secundario, # El costo por unidad desagregada
+                costo_unitario_lote=0, # El costo por unidad desagregada
                 fecha_entrada=timezone.now()
             )
             

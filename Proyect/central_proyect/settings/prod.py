@@ -1,7 +1,5 @@
 from .base import * # Importa toda la configuración base
 import os
-import dj_database_url
-
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')

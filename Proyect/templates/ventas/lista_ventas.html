@@ -150,9 +150,7 @@
                         </td>
                         <td class="">
                             <a href="{% url 'ventas:detalle_venta' venta.pk %}" class="btn btn-outline-success btn-outline-brown btn-sm">Ver Detalle</a>
-
-                            {% if es_gerente and venta.estado == 'PENDIENTE' %}
-                                {# Botones de gestión para el Gerente #}
+                            {% if user.profile.nivel_usuario == "admin" and venta.estado == 'PENDIENTE' %}
                                 <button onclick="aprobarVenta({{ venta.pk }})" class="btn btn-success btn-sm">Aprobar</button>
                                 <button onclick="denegarVenta({{ venta.pk }})" class="btn btn-danger btn-sm">Denegar</button>
                             {% endif %}

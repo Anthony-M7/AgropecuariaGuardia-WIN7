@@ -1,31 +1,4 @@
-# Python
-*/__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-*.pyc
-*.env
-*.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# Django
-*.log
-*.pot
-*.pyc
-# db.sqlite3
-media/
-local_settings.py
-staticfiles/
-
-# VS Code
-.vscode/
-
-# MacOS
-.DS_Store
-
-# Windows
-Thumbs.db
+__pycache__/
+Proyect/.env
+Proyect/.vscode
+Proyect/db.sqlite3

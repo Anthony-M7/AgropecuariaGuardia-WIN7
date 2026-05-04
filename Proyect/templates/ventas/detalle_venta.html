@@ -29,7 +29,7 @@
         
         <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
             <h1 class="h3 text-dark">Transacción #{{ venta.pk }}</h1>
-            {% if es_gerente and venta.estado != 'APROBADA' %}
+            {% if user.profile.nivel_usuario == "admin" and venta.estado != 'APROBADA' %}
                 <form method="post" action="{% url 'ventas:detalle_venta' venta.pk %}" onsubmit="return confirm('¿Confirmas la eliminación de esta venta? Esta acción no se puede deshacer.');">
                     {% csrf_token %}
                     <button type="submit" name="action" value="delete" class="btn btn-danger">

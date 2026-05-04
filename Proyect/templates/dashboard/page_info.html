@@ -103,12 +103,14 @@
                         <a href="{% url 'productos' %}" class="btn btn-outline-success btn-outline-brown btn-lg">
                             <i class="bi bi-box-seam me-1"></i> Ver Productos
                         </a>
+                        {% if user.profile.nivel_usuario != "invitado" %}
                         <a href="{% url 'ventas:crear_venta' %}" class="btn btn-success btn-brown btn-lg">
                             <i class="bi bi-cash me-1"></i> Iniciar Nueva Venta
                         </a>
                         <a href="{% url 'usuario_detail' user.profile.pk %}" class="btn btn-outline-success btn-outline-brown btn-lg">
                             <i class="bi bi-person-circle me-1"></i> Mi Perfil
                         </a>
+                        {% endif %}
                     </div>
                 </div>
 

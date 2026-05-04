@@ -1,0 +1,306 @@
+/* #region Variables */
+
+/* Paleta de Colores y Body se mantienen igual */
+:root {
+    --deep-blue: #263238;
+    --pure-white: #FFFFFF;
+    --primary-green: #689F38;
+    --bright-yellow: #FBC02D;
+    --dark-brown: #4E342E;
+    --accent-red: #E53935;
+    --soft-beige: #FBF8F0;
+    --light-beige: #F8F4E3;
+    --light-gray: #f4f4f4;
+    --text-color: #263238;
+}
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+body {
+    background-color: var(--light-gray);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--text-color);
+}
+/* #endregion */
+
+/* #region estilos menu */
+/* Estilos para móviles (pantallas < 768px) */
+#sidebar-wrapper {
+    position: fixed;
+    top: 0;
+    left: -15rem; /* Oculto por defecto */
+    z-index: 1000;
+    height:100vh;
+    width: 15rem;
+    transition: all 0.25s ease-out;
+    background-color: var(--dark-brown);
+    z-index: 10000;
+}
+/* Añade esto a tu archivo system.css */
+#menu-icon {
+    transition: transform 0.25s ease-in-out;
+}
+
+#wrapper.toggled #sidebar-wrapper {
+    left: 0;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
+}
+#wrapper.toggled #menu-icon {
+    transform: rotate(180deg); /* Opcional: añade una rotación al icono de cierre */
+}
+/* #endregion */
+
+/* #region estilos menu de navegacion (links) */
+/* --- Estilos de Navegación --- */
+/* Se mantienen iguales, pero con la clase active para la página actual */
+.list-group-item {
+    color: var(--soft-beige) !important;
+    background-color: var(--dark-brown) !important;
+    border: none !important;
+    transition: background-color 0.3s ease;
+}
+
+.list-group-item:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: var(--pure-white) !important;
+}
+
+.list-group-item-action:focus,
+.list-group-item-action.active {
+    background-color: var(--primary-green) !important;
+}
+/* #endregion */
+
+/* #region estilos del area de generacion de contenido */
+/* --- Estilos del Contenido Principal --- */
+#page-content-wrapper {
+    background-color: var(--light-gray);
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+}
+
+/* Aqui se genera el contenido */
+.container-fluid {
+    padding-left: 20px;
+    padding-right: 20px;
+    max-width: 100%;
+}
+/* #endregion */
+
+
+/* #region estilos del boton de menu en el header */
+/* --- Estilos del Botón de Menú --- */
+#menu-toggle, #menu-toggle-open {
+    background-color: var(--primary-green);
+    border: none;
+    color: white;
+}
+
+#menu-toggle, #menu-toggle-open {
+    width: 25px;
+    height: 25px;
+    border-radius: 5px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#menu-toggle:hover, #menu-toggle-open:hover {
+    background-color: #558B2F;
+}
+/* #endregion */
+
+/* #region estilos de la Navbar superior */
+.navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    overflow: hidden; /* Hide anything that overflows the flex container */
+}
+
+.navbar-brand img {
+    height: 30px;
+}
+
+.navbar-brand h1 {
+    /* Fluid font size with clamp() */
+    font-size: clamp(0.75rem, 4vw, 3rem); 
+    color: var(--text-color);
+    margin: 0;
+
+    /* Handle text overflow with ellipsis */
+    white-space: nowrap; /* Prevent text from wrapping to the next line */
+    overflow: hidden; /* Hide content that overflows */
+    text-overflow: ellipsis; /* Display ellipsis (...) for clipped text */
+}
+
+.nav-system{
+    position: sticky;
+    top: 0px;
+    z-index: 9999;
+}
+
+/* #endregion */
+
+
+
+
+/* #region MediaQuerys para el menú de navegacion */
+@media (min-width: 768px) {
+    #sidebar-wrapper {
+        margin-left: 0; /* Visible por defecto */
+        position: sticky;
+        top: 0px;
+        left: 0;
+    }
+    
+    .nav-system{
+        position: sticky;
+        top: 0px;
+        z-index: 999999999;
+    }
+
+    #page-content-wrapper {
+        min-width: 0;
+        width: 100%;
+    }
+    
+    /* En escritorio, la clase .toggled no tiene efecto en el menú */
+    #wrapper.toggled #sidebar-wrapper {
+        margin-left: 0;
+    }
+
+    .navbar-brand img {
+        height: 50px;
+    }
+    
+    /* Option 3: Lighter, more elegant transition */
+    .notificaciones-btn {
+        background-color: var(--dark-brown);
+        color: var(--pure-white); /* Ensures text is visible */
+        border-color: var(--dark-brown);
+        transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .notificaciones-btn:hover {
+        background-color: var(--soft-beige); /* A lighter, elegant transition */
+        border-color: var(--soft-beige);
+        color: var(--dark-brown); /* Changes text color for visibility */
+    }
+
+    .notificaciones-btn:focus {
+        background-color: var(--soft-beige);
+        border-color: var(--soft-beige);
+        color: var(--dark-brown);
+        box-shadow: 0 0 0 0.2rem rgba(251, 248, 240, 0.5); /* Semi-transparent beige */
+    }
+
+    .notificaciones-btn:active {
+        background-color: var(--dark-brown) !important;
+        border-color: var(--dark-brown) !important;
+    }
+
+    .text-brown{
+        color: var(--dark-brown) !important;
+    }
+
+
+    /* Colores base para la tabla */
+    .table-brown {
+        --bs-table-bg: #EFEBE9; /* Un color base claro para la tabla */
+        --bs-table-striped-bg: #D7CCC8; /* Color de fondo para filas impares (striped) */
+        --bs-table-striped-color: #4E342E; /* Color del texto para filas impares */
+        --bs-table-active-bg: #BCAAA4; /* Color de fondo para filas activas (hover/click) */
+        --bs-table-hover-bg: #BCAAA4; /* Color de fondo al pasar el cursor (hover) */
+        --bs-table-hover-color: #4E342E; /* Color del texto al pasar el cursor */
+        color: #4E342E; /* Color del texto base */
+        border-color: #4E342E; /* Color del borde */
+    }
+
+    /* Estilos para el encabezado de la tabla */
+    .table-brown > :not(caption) > :not(:last-child) > * {
+        background-color: var(--bs-table-bg);
+        border-bottom-width: 1px;
+        border-color: #4E342E;
+    }
+
+    /* Estilos para el encabezado con el color oscuro */
+    .table-brown.table-dark-brown {
+        --bs-table-bg: #4E342E;
+        --bs-table-striped-bg: #3E2723;
+        --bs-table-striped-color: #F5F5F5;
+        --bs-table-active-bg: #5D4037;
+        --bs-table-active-color: #F5F5F5;
+        --bs-table-hover-bg: #5D4037;
+        --bs-table-hover-color: #F5F5F5;
+        color: #F5F5F5;
+        border-color: #F5F5F5;
+    }
+
+    /* Estilos para el encabezado */
+    .table-brown.table-light-brown > :not(caption) > :not(:last-child) > * {
+        background-color: var(--bs-table-bg);
+    }
+
+    /* Estilos para el hover */
+    .table-brown > tbody > tr:hover {
+        background-color: var(--bs-table-hover-bg);
+    }
+    .border-brown{
+        border-color: var(--dark-brown) !important;
+    }
+
+    /* Estilos para el botón sólido */
+.btn-brown {
+    --bs-btn-color: #fff; /* Color del texto del botón */
+    --bs-btn-bg: #4E342E; /* Color de fondo del botón */
+    --bs-btn-border-color: #4E342E; /* Color del borde del botón */
+    --bs-btn-hover-color: #fff; /* Color del texto al pasar el cursor */
+    --bs-btn-hover-bg: #5D4037; /* Color de fondo al pasar el cursor */
+    --bs-btn-hover-border-color: #5D4037; /* Color del borde al pasar el cursor */
+    --bs-btn-focus-shadow-rgb: 78, 52, 46; /* Sombra del foco */
+    --bs-btn-active-color: #fff; /* Color del texto al hacer clic */
+    --bs-btn-active-bg: #5D4037; /* Color de fondo al hacer clic */
+    --bs-btn-active-border-color: #5D4037; /* Color del borde al hacer clic */
+    --bs-btn-disabled-bg: #4E342E; /* Color de fondo del botón deshabilitado */
+    --bs-btn-disabled-border-color: #4E342E; /* Color del borde del botón deshabilitado */
+}
+
+/* Estilos para el botón de contorno (outline) */
+.btn-outline-brown {
+    --bs-btn-color: #4E342E; /* Color del texto del botón */
+    --bs-btn-border-color: #4E342E; /* Color del borde del botón */
+    --bs-btn-hover-color: #fff; /* Color del texto al pasar el cursor */
+    --bs-btn-hover-bg: #4E342E; /* Color de fondo al pasar el cursor */
+    --bs-btn-hover-border-color: #4E342E; /* Color del borde al pasar el cursor */
+    --bs-btn-active-color: #fff; /* Color del texto al hacer clic */
+    --bs-btn-active-bg: #4E342E; /* Color de fondo al hacer clic */
+    --bs-btn-active-border-color: #4E342E; /* Color del borde al hacer clic */
+    --bs-btn-disabled-color: #4E342E; /* Color del texto del botón deshabilitado */
+    --bs-btn-disabled-border-color: #4E342E; /* Color del borde del botón deshabilitado */
+}
+
+
+.badge-nivel{
+    background-color: var(--dark-brown) !important;
+}
+.bg-brown{
+    background-color: var(--dark-brown) !important;
+}
+.bg-brown-btn-outline:checked+.btn{
+    background-color: var(--dark-brown) !important;
+    border-color: var(--dark-brown) !important;
+}
+.bg-brown-btn-outline+.btn{
+    border-color: var(--dark-brown) !important;
+    color: var(--dark-brown) !important;
+}
+}
+/* #endregion */
