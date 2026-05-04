@@ -2,3 +2,6 @@ __pycache__/
 Proyect/.env
 Proyect/.vscode
 Proyect/db.sqlite3
+
+Python/
+.gitignore
