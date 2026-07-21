@@ -1,32 +1,12 @@
 from django.db import models
 from django.conf import settings # ¡Importante!
-from cloudinary_storage.storage import MediaCloudinaryStorage
 from django.core.files.storage import FileSystemStorage
-
-# Define el almacenamiento local solo si estás en modo de desarrollo.
-# Usa os.path para evitar problemas con las rutas en diferentes sistemas operativos.
-if settings.DEBUG:
-    from django.conf import settings as settings_file
-    fs = FileSystemStorage(location=settings_file.MEDIA_ROOT)
-else:
-    # Si no estás en modo de depuración, usa Cloudinary.
-    fs = MediaCloudinaryStorage()
-
-
-# Create your models here.
-# class Nombre_Modelo(models.Model):
-#     campo1 = models.CharField()
-#     campo1 = models.DecimalField()
-#     campo1 = models.EmailField()
 
 # Modelo de COnfiguraciones Personalizadas
 class configuraciones_admin(models.Model):
     tasa_cambio_cop = models.DecimalField(max_digits=10, decimal_places=2)
     tasa_cambio_bs = models.DecimalField(max_digits=10, decimal_places=2)
     mostrar_precios = models.CharField(max_length=10)
-
-
-
 
 # Modelos Para el manejo de la informacion de los productos por lotes
 class Etiqueta(models.Model):
@@ -73,10 +53,10 @@ class Producto(models.Model):
     etiquetas = models.ManyToManyField(Etiqueta, blank=True)
     
     # --- Gestión Operativa y Financiera ---
-    area = models.ForeignKey(AreaAlmacen, on_delete=models.PROTECT) # Usar PROTECT para evitar borrar áreas con productos
+    area = models.ForeignKey(AreaAlmacen, on_delete=models.PROTECT)
     proveedor_principal = models.ForeignKey(Proveedor, on_delete=models.SET_NULL, null=True, blank=True)
 
-    unidad_medida = models.ForeignKey(UnidadMedida, on_delete=models.PROTECT, default=1)
+    unidad_medida = models.ForeignKey(UnidadMedida, on_delete=models.PROTECT, default=1, help_text="La presentacion en la que viene el Producto")
     peso_cantidad = models.DecimalField(default=1, max_digits=10, decimal_places=2, help_text="Peso o cantidad por unidad de venta.")
     objeto_principal = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='productos_relacionados')
 

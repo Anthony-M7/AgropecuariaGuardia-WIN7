@@ -439,11 +439,6 @@ def buscar_producto_dashboard_api(request):
 def productos(request):
     return render(request, 'inventario/productos.html')
 
-
-
-
-
-
 @login_required
 def productosCategoria(request, categoria):
     
